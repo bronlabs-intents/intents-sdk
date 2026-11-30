@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as ed25519 from '@noble/ed25519';
 import { ethers } from 'ethers';
-import { encodeAddress } from '@polkadot/util-crypto';
+import { u8aWrapBytes } from '@polkadot/util';
+import { encodeAddress, randomAsU8a, sr25519PairFromSeed, sr25519Sign } from '@polkadot/util-crypto';
 
 import { TaoNetwork, taoAccountId } from '../src/networks/tao.js';
 import { allowedSettlementMethods, attestationKeyMatchesAddress, SettlementMethod } from '../src/attestation.js';
@@ -200,6 +201,36 @@ describe('TaoNetwork attestation', () => {
 
     expect(await network.verifyAttestation(publicKey, signature, preimage)).toBe(true);
     expect(await network.verifyAttestation(publicKey, signature, ethers.toUtf8Bytes('other'))).toBe(false);
+  });
+
+  it('verifies an sr25519 signature over the raw preimage', async () => {
+    const network = new TaoNetwork('https://tao.example');
+    const pair = sr25519PairFromSeed(randomAsU8a(32));
+    const stranger = sr25519PairFromSeed(randomAsU8a(32));
+    const publicKey = ethers.hexlify(pair.publicKey);
+    const preimage = ethers.toUtf8Bytes('preimage');
+    const signature = ethers.hexlify(sr25519Sign(preimage, pair));
+
+    expect(await network.verifyAttestation(publicKey, signature, preimage)).toBe(true);
+    expect(await network.verifyAttestation(publicKey, signature, ethers.toUtf8Bytes('other'))).toBe(false);
+    expect(await network.verifyAttestation(ethers.hexlify(stranger.publicKey), signature, preimage)).toBe(false);
+    expect(await network.verifyAttestation(publicKey, signature.slice(0, -2), preimage)).toBe(false);
+  });
+
+  it('verifies a signature a wallet made over the <Bytes>-wrapped preimage', async () => {
+    const network = new TaoNetwork('https://tao.example');
+    const preimage = ethers.toUtf8Bytes('preimage');
+    const wrapped = u8aWrapBytes(preimage);
+
+    const pair = sr25519PairFromSeed(randomAsU8a(32));
+    const sr25519Signature = ethers.hexlify(sr25519Sign(wrapped, pair));
+
+    const secret = ed25519.utils.randomSecretKey();
+    const ed25519Signature = ethers.hexlify(await ed25519.signAsync(wrapped, secret));
+
+    expect(await network.verifyAttestation(ethers.hexlify(pair.publicKey), sr25519Signature, preimage)).toBe(true);
+    expect(await network.verifyAttestation(ethers.hexlify(await ed25519.getPublicKeyAsync(secret)), ed25519Signature, preimage)).toBe(true);
+    expect(await network.verifyAttestation(ethers.hexlify(pair.publicKey), sr25519Signature, ethers.toUtf8Bytes('other'))).toBe(false);
   });
 
   it('rejects a hex AccountId as an address', () => {
