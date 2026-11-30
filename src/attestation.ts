@@ -1,6 +1,7 @@
 import { ethers } from 'ethers';
 import * as ed25519 from '@noble/ed25519';
 import { schnorr } from '@noble/curves/secp256k1.js';
+import { sr25519Verify } from '@polkadot/util-crypto';
 
 // Payer-signature binding: the controller of a leg's settlement-from address signs this
 // order-bound message with the key that controls that address. The oracle derives the signer's
@@ -211,6 +212,17 @@ export async function verifyEd25519(publicKey: string, signature: string, preima
   try {
     ed25519.Point.fromBytes(pub, false); // reject off-curve / non-canonical public key
     return await ed25519.verifyAsync(sig, preimage, pub, { zip215: false });
+  } catch {
+    return false;
+  }
+}
+
+export function verifySr25519(publicKey: string, signature: string, preimage: Uint8Array): boolean {
+  try {
+    const pub = ethers.getBytes(publicKey);
+    const sig = ethers.getBytes(signature);
+
+    return pub.length === 32 && sig.length === 64 && sr25519Verify(preimage, sig, pub);
   } catch {
     return false;
   }
