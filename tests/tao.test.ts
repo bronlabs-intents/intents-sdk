@@ -5,7 +5,26 @@ import { u8aWrapBytes } from '@polkadot/util';
 import { encodeAddress, randomAsU8a, sr25519PairFromSeed, sr25519Sign } from '@polkadot/util-crypto';
 
 import { TaoNetwork, taoAccountId } from '../src/networks/tao.js';
-import { allowedSettlementMethods, attestationKeyMatchesAddress, SettlementMethod } from '../src/attestation.js';
+import {
+  allowedSettlementMethods,
+  attestationKeyMatchesAddress,
+  AttestationMessageParams,
+  buildAttestationPreimage,
+  encodePayerSignatureProof,
+  SettlementMethod,
+  verifySettlementProof
+} from '../src/attestation.js';
+
+const ATTESTATION_PARAMS: AttestationMessageParams = {
+  orderEngine: '0x1111111111111111111111111111111111111111',
+  leg: 'user',
+  orderId: 'order-abc',
+  counterparty: '0x2222222222222222222222222222222222222222',
+  token: '0x0',
+  baseAmount: 1000000n,
+  quoteAmount: 0n,
+  price: 2000000000000000000n
+};
 
 const MAINNET_TRANSFER_EXTRINSIC = '0x55028400a7208d10c6622f3f7eca1551de8355fde9de577dbb308d38994ace561738a51f023d6a2d163aed050afe52e4bafec921d871a738ecbe5c9e6a46b747990b0934ed7a6f610c772e6552732b81459c42824ed3bd6921db6c01f6c6649c08bfe69ec600b50236d10300000005000062ebebdc32e83a859d844c27a860dc63199093e024663fdb5f4a73808a68df760774da819805';
 const MAINNET_TRANSFER_HASH = '0x5dce34e78f10634a8563ab028994f5aa3cbd0da5678ea4cfc255fd9475c927a5';
@@ -217,20 +236,51 @@ describe('TaoNetwork attestation', () => {
     expect(await network.verifyAttestation(publicKey, signature.slice(0, -2), preimage)).toBe(false);
   });
 
-  it('verifies a signature a wallet made over the <Bytes>-wrapped preimage', async () => {
+  it('verifies an sr25519 signature a wallet made over the <Bytes>-wrapped preimage', async () => {
     const network = new TaoNetwork('https://tao.example');
     const preimage = ethers.toUtf8Bytes('preimage');
     const wrapped = u8aWrapBytes(preimage);
 
     const pair = sr25519PairFromSeed(randomAsU8a(32));
-    const sr25519Signature = ethers.hexlify(sr25519Sign(wrapped, pair));
+    const publicKey = ethers.hexlify(pair.publicKey);
+    const signature = ethers.hexlify(sr25519Sign(wrapped, pair));
+
+    expect(await network.verifyAttestation(publicKey, signature, preimage)).toBe(true);
+    expect(await network.verifyAttestation(publicKey, signature, ethers.toUtf8Bytes('other'))).toBe(false);
+  });
+
+  it('keeps ed25519 to the raw preimage only', async () => {
+    const network = new TaoNetwork('https://tao.example');
+    const preimage = ethers.toUtf8Bytes('preimage');
 
     const secret = ed25519.utils.randomSecretKey();
-    const ed25519Signature = ethers.hexlify(await ed25519.signAsync(wrapped, secret));
+    const publicKey = ethers.hexlify(await ed25519.getPublicKeyAsync(secret));
+    const signature = ethers.hexlify(await ed25519.signAsync(u8aWrapBytes(preimage), secret));
 
-    expect(await network.verifyAttestation(ethers.hexlify(pair.publicKey), sr25519Signature, preimage)).toBe(true);
-    expect(await network.verifyAttestation(ethers.hexlify(await ed25519.getPublicKeyAsync(secret)), ed25519Signature, preimage)).toBe(true);
-    expect(await network.verifyAttestation(ethers.hexlify(pair.publicKey), sr25519Signature, ethers.toUtf8Bytes('other'))).toBe(false);
+    expect(await network.verifyAttestation(publicKey, signature, preimage)).toBe(false);
+  });
+
+  it('accepts a payer-signature settlement proof from an sr25519 account', async () => {
+    const network = new TaoNetwork('https://tao.example');
+    const pair = sr25519PairFromSeed(randomAsU8a(32));
+    const stranger = sr25519PairFromSeed(randomAsU8a(32));
+    const orderFrom = encodeAddress(pair.publicKey, 42);
+
+    const preimage = buildAttestationPreimage(ATTESTATION_PARAMS);
+    const signature = ethers.hexlify(sr25519Sign(u8aWrapBytes(preimage), pair));
+    const input = {
+      method: SettlementMethod.PayerSignature,
+      proof: encodePayerSignatureProof(ethers.hexlify(pair.publicKey), signature)
+    };
+
+    expect(await verifySettlementProof(network, 'TAO', input, ATTESTATION_PARAMS, orderFrom))
+      .toMatchObject({ present: true, methodAllowed: true, valid: true, sigBound: true, sigValid: true });
+
+    expect(await verifySettlementProof(network, 'TAO', input, { ...ATTESTATION_PARAMS, orderId: 'order-other' }, orderFrom))
+      .toMatchObject({ valid: false, sigBound: true, sigValid: false });
+
+    expect(await verifySettlementProof(network, 'TAO', input, ATTESTATION_PARAMS, encodeAddress(stranger.publicKey, 42)))
+      .toMatchObject({ valid: false, sigBound: false, sigValid: true });
   });
 
   it('rejects a hex AccountId as an address', () => {
