@@ -6,6 +6,9 @@ import { EventQueue } from './eventQueue.js';
 import { initOracleAggregator, OracleAggregatorContract } from './contracts.js';
 import { IntentsConfig } from './config.js';
 import { configureProxy, getProxyAgentForUrl } from './proxy.js';
+import { metrics } from './metrics.js';
+
+const METRIC_LABELS = { indexer: 'oracle-aggregator' };
 
 export interface OracleAggregatorIndexerConfig extends IntentsConfig {
   oracleAggregatorAddress: string;
@@ -148,6 +151,7 @@ export class OracleAggregatorIndexer {
 
   private async processHistoricalEvents(): Promise<void> {
     const currentBlock = await this.withTimeout(this.httpProvider.getBlockNumber(), 'httpProvider.getBlockNumber');
+    metrics.set('intents_indexer_head_block', currentBlock, METRIC_LABELS);
 
     if (!this.lastProcessedBlock) {
       this.lastProcessedBlock = currentBlock - this.config.startBlockOffset;
@@ -232,10 +236,12 @@ export class OracleAggregatorIndexer {
       }
 
       try {
-        await this.withTimeout(
+        const headBlock = await this.withTimeout(
           this.wsProvider.getBlockNumber(),
           'wsProvider.getBlockNumber (health check)'
         );
+
+        metrics.set('intents_indexer_head_block', headBlock, METRIC_LABELS);
       } catch (error) {
         log.warn('OracleAggregator WebSocket health check failed:', error);
         this.reconnectWebSocket();
@@ -245,6 +251,8 @@ export class OracleAggregatorIndexer {
 
   private reconnectWebSocket(): void {
     if (!this.isRunning || this.reconnectTimeout) return;
+
+    metrics.inc('intents_indexer_ws_reconnects_total', METRIC_LABELS);
 
     if (this.wsOracleAggregator) {
       void this.wsOracleAggregator.removeAllListeners();
@@ -333,6 +341,8 @@ export class OracleAggregatorIndexer {
 
     try {
       while (!this.eventQueue.isEmpty()) {
+        metrics.set('intents_indexer_event_queue_size', this.eventQueue.size(), METRIC_LABELS);
+
         const event = this.eventQueue.peek();
 
         if (!event) continue;
@@ -343,21 +353,25 @@ export class OracleAggregatorIndexer {
           }
 
           this.eventQueue.remove();
+          metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'processed' });
         } catch (error) {
           log.error(`Error processing OracleAggregator event:`, error);
 
           if (event.retries < this.config.maxRetries) {
             event.retries++;
+            metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'retried' });
             log.info(`Retrying OracleAggregator event processing (${event.retries}/${this.config.maxRetries})`);
             await sleep(this.config.retryDelay);
           } else {
             log.error(`Max retries reached for OracleAggregator event, removing from queue:`, event);
             this.eventQueue.remove();
+            metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'dropped' });
           }
         }
       }
     } finally {
       this.isProcessingQueue = false;
+      metrics.set('intents_indexer_event_queue_size', this.eventQueue.size(), METRIC_LABELS);
     }
   }
 
