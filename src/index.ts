@@ -10,6 +10,8 @@ export { initNetworks } from './networks/index.js';
 export type { Network, TransactionData } from './networks/index.js';
 export * from './attestation.js';
 export * from './token.js';
+export { configureMetrics, SDK_METRICS } from './metrics.js';
+export type { MetricDeclaration, MetricLabels, MetricsSink } from './metrics.js';
 
 // Monkey-patch BigInt.prototype.toJSON
 (BigInt.prototype as any).toJSON = function () {
