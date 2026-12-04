@@ -6,6 +6,9 @@ import { EventQueue } from './eventQueue.js';
 import { initOrderEngine, OrderEngineContract } from './contracts.js';
 import { IntentsConfig } from './config.js';
 import { configureProxy, getProxyAgentForUrl } from './proxy.js';
+import { metrics } from './metrics.js';
+
+const METRIC_LABELS = { indexer: 'order' };
 
 export interface OrderStatusChangedEvent {
   type: 'OrderStatusChanged';
@@ -144,6 +147,7 @@ export class OrderIndexer {
 
   private async processHistoricalEvents(): Promise<void> {
     const currentBlock = await this.withTimeout(this.httpProvider.getBlockNumber(), 'httpProvider.getBlockNumber');
+    metrics.set('intents_indexer_head_block', currentBlock, METRIC_LABELS);
 
     if (!this.lastProcessedBlock) {
       this.lastProcessedBlock = currentBlock - this.config.startBlockOffset;
@@ -228,10 +232,12 @@ export class OrderIndexer {
       }
 
       try {
-        await this.withTimeout(
+        const headBlock = await this.withTimeout(
           this.wsProvider.getBlockNumber(),
           'wsProvider.getBlockNumber (health check)'
         );
+
+        metrics.set('intents_indexer_head_block', headBlock, METRIC_LABELS);
       } catch (error) {
         log.warn('WebSocket health check failed:', error);
         this.reconnectWebSocket();
@@ -241,6 +247,8 @@ export class OrderIndexer {
 
   private reconnectWebSocket(): void {
     if (!this.isRunning || this.reconnectTimeout) return;
+
+    metrics.inc('intents_indexer_ws_reconnects_total', METRIC_LABELS);
 
     if (this.wsOrderEngine) {
       void this.wsOrderEngine.removeAllListeners();
@@ -329,6 +337,8 @@ export class OrderIndexer {
 
     try {
       while (!this.eventQueue.isEmpty()) {
+        metrics.set('intents_indexer_event_queue_size', this.eventQueue.size(), METRIC_LABELS);
+
         const event = this.eventQueue.peek();
 
         if (!event) continue;
@@ -339,21 +349,25 @@ export class OrderIndexer {
           }
 
           this.eventQueue.remove();
+          metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'processed' });
         } catch (error) {
           log.error(`Error processing event:`, error);
 
           if (event.retries < this.config.maxRetries) {
             event.retries++;
+            metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'retried' });
             log.info(`Retrying event processing (${event.retries}/${this.config.maxRetries})`);
             await sleep(this.config.retryDelay);
           } else {
             log.error(`Max retries reached for event, removing from queue:`, event);
             this.eventQueue.remove();
+            metrics.inc('intents_indexer_events_total', { ...METRIC_LABELS, result: 'dropped' });
           }
         }
       }
     } finally {
       this.isProcessingQueue = false;
+      metrics.set('intents_indexer_event_queue_size', this.eventQueue.size(), METRIC_LABELS);
     }
   }
 

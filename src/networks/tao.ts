@@ -1,9 +1,9 @@
 import { Metadata, TypeRegistry } from '@polkadot/types';
-import { hexToU8a, isHex, u8aEq, u8aToBigInt, u8aToHex } from '@polkadot/util';
+import { hexToU8a, isHex, u8aEq, u8aToBigInt, u8aToHex, u8aWrapBytes } from '@polkadot/util';
 import { blake2AsHex, decodeAddress, encodeAddress } from '@polkadot/util-crypto';
 
 import { Network, TransactionData } from './index.js';
-import { AttestationCapable, SignatureScheme, verifyEd25519 } from '../attestation.js';
+import { AttestationCapable, SignatureScheme, verifyEd25519, verifySr25519 } from '../attestation.js';
 import { directPayment, log, settlement, Transfer, unpaid } from '../utils.js';
 import { proxyFetch } from '../proxy.js';
 
@@ -76,8 +76,10 @@ export class TaoNetwork implements Network, AttestationCapable {
     return !!accountId && isHex(publicKey) && u8aEq(accountId, hexToU8a(publicKey));
   }
 
-  verifyAttestation(publicKey: string, signature: string, preimage: Uint8Array): Promise<boolean> {
-    return verifyEd25519(publicKey, signature, preimage);
+  async verifyAttestation(publicKey: string, signature: string, preimage: Uint8Array): Promise<boolean> {
+    return await verifyEd25519(publicKey, signature, preimage)
+      || verifySr25519(publicKey, signature, preimage)
+      || verifySr25519(publicKey, signature, u8aWrapBytes(preimage));
   }
 
   async getDecimals(tokenAddress: string): Promise<number> {

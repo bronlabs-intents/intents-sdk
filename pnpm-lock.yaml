@@ -30,6 +30,9 @@ importers:
       '@mysten/sui':
         specifier: 2.31.3
         version: 2.31.3(typescript@5.9.3)
+      '@noble/curves':
+        specifier: ^1.9.7
+        version: 1.9.7
       '@noble/ed25519':
         specifier: ^3.0.0
         version: 3.0.0

@@ -1,6 +1,7 @@
 import { ethers } from 'ethers';
 import * as ed25519 from '@noble/ed25519';
-import { blake2AsU8a } from '@polkadot/util-crypto';
+import { schnorr } from '@noble/curves/secp256k1.js';
+import { blake2AsU8a, sr25519Verify } from '@polkadot/util-crypto';
 import { bcs } from '@mysten/sui/bcs';
 import { messageWithIntent } from '@mysten/sui/cryptography';
 
@@ -178,6 +179,21 @@ export function verifySecp256k1(publicKey: string, signature: string, preimage: 
   return recoverSecp256k1PublicKeys(preimage, signature).includes(target);
 }
 
+export function verifyBip340(publicKey: string, signature: string, preimage: Uint8Array): boolean {
+  try {
+    const sig = ethers.getBytes(signature);
+    if (sig.length !== 64) {
+      return false;
+    }
+
+    const xOnlyPublicKey = ethers.getBytes(ethers.SigningKey.computePublicKey(publicKey, true)).slice(1);
+
+    return schnorr.verify(sig, preimage, xOnlyPublicKey);
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // ed25519 (EdDSA) — Solana / TON / Canton
 // ---------------------------------------------------------------------------
@@ -198,6 +214,17 @@ export async function verifyEd25519(publicKey: string, signature: string, preima
   try {
     ed25519.Point.fromBytes(pub, false); // reject off-curve / non-canonical public key
     return await ed25519.verifyAsync(sig, preimage, pub, { zip215: false });
+  } catch {
+    return false;
+  }
+}
+
+export function verifySr25519(publicKey: string, signature: string, preimage: Uint8Array): boolean {
+  try {
+    const pub = ethers.getBytes(publicKey);
+    const sig = ethers.getBytes(signature);
+
+    return pub.length === 32 && sig.length === 64 && sr25519Verify(preimage, sig, pub);
   } catch {
     return false;
   }
