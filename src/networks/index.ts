@@ -11,8 +11,9 @@ import { XrpNetwork } from './xrp.js';
 import { HbarNetwork } from './hbar.js';
 import { TaoNetwork } from './tao.js';
 import { SuiNetwork } from './sui.js';
+import { ZecNetwork } from './zec.js';
 
-export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, SolNetwork, SuiNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork };
+export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, SolNetwork, SuiNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork, ZecNetwork };
 
 export interface TransactionData {
   from: string;
@@ -75,6 +76,7 @@ const networkBuilders = {
   "PRL": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 10, { bech32Prefix: 'prl', p2wpkh: false }),
   "TSC": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 6, { bech32Prefix: 'tc', p2wpkh: true }),
   "SUI": (cf: NetworkConfig) => new SuiNetwork(cf.rpcUrl),
+  "ZEC": (cf: NetworkConfig) => new ZecNetwork(cf.rpcUrl, 12),
 }
 
 export const initNetworks = (configs: { [key: string]: NetworkConfig }, filter?: (cfg: NetworkConfig) => boolean) =>
