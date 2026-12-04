@@ -78,14 +78,14 @@ function disallowedPart(kind: GrpcTypes.TransactionKind | undefined): string | u
 
   const { inputs, commands } = kind.data.programmableTransaction;
 
-  const input = inputs.find(input => !(
+  const foreign = inputs.find(input => !(
     input.kind === GrpcTypes.Input_InputKind.PURE ||
     input.kind === GrpcTypes.Input_InputKind.IMMUTABLE_OR_OWNED ||
     (input.kind === GrpcTypes.Input_InputKind.FUNDS_WITHDRAWAL && input.fundsWithdrawal?.source === GrpcTypes.FundsWithdrawal_Source.SENDER)
   ));
 
-  if (input) {
-    return `input kind ${input.kind}`;
+  if (foreign) {
+    return `input kind ${foreign.kind}`;
   }
 
   for (const { command } of commands) {
@@ -133,6 +133,10 @@ export class SuiNetwork implements Network, AttestationCapable {
     const chain = url.pathname.replace(/^\/+|\/+$/g, '');
     const proxy = getProxyAgentForUrl(this.rpcUrl)?.proxy;
 
+    if (proxy && proxy.protocol !== 'http:') {
+      throw new Error(`Sui gRPC tunnels only through an http proxy, got ${proxy.protocol}`);
+    }
+
     const tunnel = proxy ? {
       'grpc.enable_http_proxy': 0,
       'grpc.http_connect_target': `dns:///${target}`,
@@ -144,7 +148,7 @@ export class SuiNetwork implements Network, AttestationCapable {
     this.grpcClient = new SuiGrpcClient({
       network: 'mainnet',
       transport: new GrpcTransport({
-        host: proxy ? `${proxy.hostname}:${proxy.port || (proxy.protocol === 'https:' ? 443 : 80)}` : target,
+        host: proxy ? `${proxy.hostname}:${proxy.port || 80}` : target,
         channelCredentials: tls ? ChannelCredentials.createSsl() : ChannelCredentials.createInsecure(),
         clientOptions: tunnel,
         meta: chain ? { 'x-chain': chain } : {},
@@ -223,22 +227,30 @@ export class SuiNetwork implements Network, AttestationCapable {
     }
 
     if (!isCanonicalSuiDigest(txHash)) {
-      log.error(`Transaction ${txHash} is not a canonical Sui digest`);
+      log.warn(`Transaction ${txHash} is not a canonical Sui digest`);
       return unpaid(true, 0);
     }
 
-    const tx = await this.fetchTransaction(txHash);
+    await memoize(`chain-sui-${this.rpcUrl}`, 60_000, () => this.ping());
 
-    if (!tx || tx.checkpoint === undefined || !tx.timestamp) {
+    const tx = await this.fetchTransaction(txHash);
+    const status = tx?.effects?.status;
+
+    if (!tx || tx.checkpoint === undefined || !tx.timestamp || status?.success === undefined) {
       return;
     }
 
     const confirmed = true;
     const timestamp = Number(tx.timestamp.seconds);
 
-    if (!tx.effects?.status?.success) {
-      log.warn(`Transaction ${txHash} failed on blockchain: ${tx.effects?.status?.error?.description}`);
+    if (!status.success) {
+      log.warn(`Transaction ${txHash} failed on blockchain: ${status.error?.description}`);
       return unpaid(confirmed, timestamp);
+    }
+
+    if (tx.balanceChanges.length === 0) {
+      log.warn(`Node returned no balance changes for successful transaction ${txHash}`);
+      return;
     }
 
     const sender = normalizedAddress(senderAddress);
@@ -265,7 +277,7 @@ export class SuiNetwork implements Network, AttestationCapable {
       }
     }
 
-    const gas = tx.effects.gasUsed;
+    const gas = tx.effects?.gasUsed;
 
     if (coinType === SUI_COIN_TYPE && gas) {
       const gasOwner = normalizeSuiAddress(tx.transaction.gasPayment?.owner || tx.transaction.sender);

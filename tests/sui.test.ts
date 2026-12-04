@@ -35,7 +35,7 @@ const DIGEST = bs58.encode(new Uint8Array(32).fill(3));
 const MAINNET = '4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S';
 
 const GAS = { computationCost: 750n, storageCost: 2000n, storageRebate: 978n, nonRefundableStorageFee: 10n };
-const GAS_NET = 1772n;
+const GAS_NET = GAS.computationCost + GAS.storageCost - GAS.storageRebate;
 
 const params: AttestationMessageParams = {
   orderEngine: '0x1111111111111111111111111111111111111111',
@@ -86,7 +86,7 @@ const executed = ({ sender = PAYER, gasOwner = sender, success = true, checkpoin
   signatures: []
 });
 
-function mockedNetwork(transaction: any) {
+function mockedNetwork(transaction: any, rpcUrl = 'http://localhost:9000/sui') {
   const getTransaction = vi.fn(async () => {
     if (transaction instanceof Error) {
       throw transaction;
@@ -100,7 +100,7 @@ function mockedNetwork(transaction: any) {
     stateService: { getCoinInfo: vi.fn(async () => ({ response: { metadata: { decimals: 6 } } })) }
   };
 
-  const network = new SuiNetwork('http://localhost:9000/sui');
+  const network = new SuiNetwork(rpcUrl);
   (network as any).grpcClient = client;
 
   return { network, getTransaction };
@@ -230,7 +230,25 @@ describe('getTxData native SUI', () => {
     expect((await network.getTxData(DIGEST, SUI, RECIPIENT, undefined, PAYER))?.amount).toBe(1000n);
   });
 
-  it('rejects NFTs', async () => {
+  it('waits when the node returns a successful transaction without balance changes', async () => {
+    const { network } = mockedNetwork(executed({ changes: [] }));
+    expect(await network.getTxData(DIGEST, '0x0', RECIPIENT, undefined, PAYER)).toBeUndefined();
+  });
+
+  it('waits when the node returns a transaction without its status', async () => {
+    const { network } = mockedNetwork({ ...nativeTransfer(1000n), effects: undefined });
+    expect(await network.getTxData(DIGEST, '0x0', RECIPIENT, undefined, PAYER)).toBeUndefined();
+  });
+
+  it('refuses to read a transaction from a node on another chain', async () => {
+    const { network, getTransaction } = mockedNetwork(nativeTransfer(1000n), 'http://localhost:9001/sui');
+    (network as any).grpcClient.ledgerService.getServiceInfo = async () => ({ response: { chainId: 'testnet' } });
+
+    await expect(network.getTxData(DIGEST, '0x0', RECIPIENT, undefined, PAYER)).rejects.toThrow('expected');
+    expect(getTransaction).not.toHaveBeenCalled();
+  });
+
+  it('does not read NFT settlements', async () => {
     const { network } = mockedNetwork(nativeTransfer(1000n));
     expect(await network.getTxData(DIGEST, '0x0', RECIPIENT, 1n, PAYER)).toBeUndefined();
   });
@@ -350,6 +368,12 @@ describe('node connection', () => {
       'grpc.ssl_target_name_override': 'fullnode.example.org',
       'grpc.http_connect_creds': 'oracle:p@ss'
     });
+  });
+
+  it('refuses a TLS proxy', () => {
+    configureProxy('https://proxy.local:3128');
+
+    expect(() => transportOptions(new SuiNetwork('https://fullnode.example.org'))).toThrow('http proxy');
   });
 
   it('skips the proxy for a non-proxy host', () => {

@@ -356,11 +356,6 @@ export function verifyPayerSignatureEip712(
 // The registry — which methods exist, how each proof is encoded, how the oracle verifies it, and which
 // methods are allowed per network — lives HERE so the submitter (defi-js / pilates) and the verifier
 // (oracle) share one source of truth. Adding a method is an SDK change, not a contract change.
-//
-// Method 1 (payer-signature) is allowed on every network; method 2 (mint payer-signature) only on the
-// EVM + Solana networks that host consumer-token mints; method 3 (EIP-712 payer-signature) only on
-// the EVM networks with a pinned chainId, transfers only; method 4 (Sui personal-message payer-signature,
-// ed25519 accounts only) only on SUI, transfers only.
 // ---------------------------------------------------------------------------
 
 export enum SettlementMethod {
@@ -379,8 +374,6 @@ const MINT_SETTLEMENT_NETWORKS = new Set<string>([
   'testETH', 'testOP', 'testSOL',
 ]);
 
-const SUI_PERSONAL_MESSAGE_NETWORKS = new Set<string>(['SUI']);
-
 export function allowedSettlementMethods(networkId: string): SettlementMethod[] {
   const methods: SettlementMethod[] = [SettlementMethod.PayerSignature];
 
@@ -392,7 +385,7 @@ export function allowedSettlementMethods(networkId: string): SettlementMethod[] 
     methods.push(SettlementMethod.PayerSignatureEip712);
   }
 
-  if (SUI_PERSONAL_MESSAGE_NETWORKS.has(networkId)) {
+  if (networkId === 'SUI') {
     methods.push(SettlementMethod.PayerSignatureSuiPersonalMessage);
   }
 
