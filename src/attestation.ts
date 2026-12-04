@@ -1,7 +1,9 @@
 import { ethers } from 'ethers';
 import * as ed25519 from '@noble/ed25519';
 import { schnorr } from '@noble/curves/secp256k1.js';
-import { sr25519Verify } from '@polkadot/util-crypto';
+import { blake2AsU8a, sr25519Verify } from '@polkadot/util-crypto';
+import { bcs } from '@mysten/sui/bcs';
+import { messageWithIntent } from '@mysten/sui/cryptography';
 
 // Payer-signature binding: the controller of a leg's settlement-from address signs this
 // order-bound message with the key that controls that address. The oracle derives the signer's
@@ -354,10 +356,6 @@ export function verifyPayerSignatureEip712(
 // The registry — which methods exist, how each proof is encoded, how the oracle verifies it, and which
 // methods are allowed per network — lives HERE so the submitter (defi-js / pilates) and the verifier
 // (oracle) share one source of truth. Adding a method is an SDK change, not a contract change.
-//
-// Method 1 (payer-signature) is allowed on every network; method 2 (mint payer-signature) only on the
-// EVM + Solana networks that host consumer-token mints; method 3 (EIP-712 payer-signature) only on
-// the EVM networks with a pinned chainId, transfers only.
 // ---------------------------------------------------------------------------
 
 export enum SettlementMethod {
@@ -365,6 +363,7 @@ export enum SettlementMethod {
   PayerSignature = 1,
   MintPayerSignature = 2,
   PayerSignatureEip712 = 3,
+  PayerSignatureSuiPersonalMessage = 4,
 }
 
 // A consumer-token mint has a zero token-level `from`, so the oracle resolves the settlement sender
@@ -386,6 +385,10 @@ export function allowedSettlementMethods(networkId: string): SettlementMethod[] 
     methods.push(SettlementMethod.PayerSignatureEip712);
   }
 
+  if (networkId === 'SUI') {
+    methods.push(SettlementMethod.PayerSignatureSuiPersonalMessage);
+  }
+
   return methods;
 }
 
@@ -399,6 +402,27 @@ export function encodePayerSignatureProof(publicKey: string, signature: string):
 export function decodePayerSignatureProof(proof: string): { publicKey: string; signature: string } {
   const [publicKey, signature] = ethers.AbiCoder.defaultAbiCoder().decode(PAYER_SIGNATURE_PROOF_TYPES, proof);
   return { publicKey, signature };
+}
+
+const SUI_ED25519_FLAG = 0x00;
+const SUI_ED25519_SERIALIZED_SIGNATURE_LENGTH = 97;
+
+export function suiPersonalMessageDigest(preimage: Uint8Array): Uint8Array {
+  return blake2AsU8a(messageWithIntent('PersonalMessage', bcs.byteVector().serialize(preimage).toBytes()), 256);
+}
+
+export function encodeSuiPersonalMessageProof(serializedSignature: string): string {
+  return ethers.hexlify(ethers.decodeBase64(serializedSignature));
+}
+
+export function decodeSuiPersonalMessageProof(proof: string): { publicKey: string; signature: string } | undefined {
+  const bytes = ethers.isHexString(proof) ? ethers.getBytes(proof) : undefined;
+
+  if (bytes?.length !== SUI_ED25519_SERIALIZED_SIGNATURE_LENGTH || bytes[0] !== SUI_ED25519_FLAG) {
+    return undefined;
+  }
+
+  return { signature: ethers.hexlify(bytes.slice(1, 65)), publicKey: ethers.hexlify(bytes.slice(65)) };
 }
 
 export interface SettlementProofInput {
@@ -467,6 +491,25 @@ export async function verifySettlementProof(
       const verified = verifyPayerSignatureEip712(input.proof, preimageParams, EIP712_SETTLEMENT_CHAIN_IDS[networkId], orderFrom);
 
       return { present: true, methodAllowed: true, valid: verified, sigBound: verified, sigValid: verified };
+    }
+
+    case SettlementMethod.PayerSignatureSuiPersonalMessage: {
+      if (input.mintContext?.logFromWasZero) {
+        return { present: true, methodAllowed: true, valid: false };
+      }
+
+      const decoded = decodeSuiPersonalMessageProof(input.proof);
+
+      if (!decoded) {
+        return { present: true, methodAllowed: true, valid: false };
+      }
+
+      const digest = suiPersonalMessageDigest(buildAttestationPreimage(preimageParams));
+
+      const sigBound = await attestationKeyMatchesAddress(network, decoded.publicKey, orderFrom);
+      const sigValid = await verifyEd25519(decoded.publicKey, decoded.signature, digest);
+
+      return { present: true, methodAllowed: true, valid: sigBound && sigValid, sigBound, sigValid };
     }
 
     default:

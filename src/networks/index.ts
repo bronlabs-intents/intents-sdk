@@ -10,8 +10,9 @@ import { CosmosNetwork } from "./cosmos.js";
 import { XrpNetwork } from './xrp.js';
 import { HbarNetwork } from './hbar.js';
 import { TaoNetwork } from './tao.js';
+import { SuiNetwork } from './sui.js';
 
-export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, SolNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork };
+export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, SolNetwork, SuiNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork };
 
 export interface TransactionData {
   from: string;
@@ -73,6 +74,7 @@ const networkBuilders = {
   "TAO": (cf: NetworkConfig) => new TaoNetwork(cf.rpcUrl),
   "PRL": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 10, { bech32Prefix: 'prl', p2wpkh: false }),
   "TSC": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 6, { bech32Prefix: 'tc', p2wpkh: true }),
+  "SUI": (cf: NetworkConfig) => new SuiNetwork(cf.rpcUrl),
 }
 
 export const initNetworks = (configs: { [key: string]: NetworkConfig }, filter?: (cfg: NetworkConfig) => boolean) =>
