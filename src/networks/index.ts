@@ -12,8 +12,9 @@ import { HbarNetwork } from './hbar.js';
 import { TaoNetwork } from './tao.js';
 import { SuiNetwork } from './sui.js';
 import { NearNetwork } from './near.js';
+import { ZecNetwork } from './zec.js';
 
-export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, NearNetwork, SolNetwork, SuiNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork };
+export { BronCantonNetwork, BtcNetwork, CosmosNetwork, EvmNetwork, HbarNetwork, NearNetwork, SolNetwork, SuiNetwork, TaoNetwork, TonNetwork, TrxNetwork, XrpNetwork, ZecNetwork };
 
 export interface TransactionData {
   from: string;
@@ -77,6 +78,7 @@ const networkBuilders = {
   "TSC": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 6, { bech32Prefix: 'tc', p2wpkh: true }),
   "SUI": (cf: NetworkConfig) => new SuiNetwork(cf.rpcUrl),
   "NEAR": (cf: NetworkConfig) => new NearNetwork(cf.rpcUrl),
+  "ZEC": (cf: NetworkConfig) => new ZecNetwork(cf.rpcUrl, 12),
 }
 
 export const initNetworks = (configs: { [key: string]: NetworkConfig }, filter?: (cfg: NetworkConfig) => boolean) =>
