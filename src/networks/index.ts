@@ -26,6 +26,12 @@ export interface TransactionData {
   timestamp: number;
   envelopeFrom?: string;
   txId?: string;
+  blockHash?: string;
+}
+
+export interface BlockHeader {
+  height: number;
+  previousHash?: string;
 }
 
 export interface Network {
@@ -38,6 +44,10 @@ export interface Network {
   getTxData(txHash: string, tokenAddress: string, recipientAddress: string, tokenId: bigint | undefined, senderAddress: string, notBefore?: number): Promise<TransactionData | undefined>;
 
   transfer(privateKey: string, to: string, value: bigint, tokenAddress: string): Promise<string>;
+
+  getBestBlockHash?(): Promise<string>;
+
+  getBlockHeader?(hash: string): Promise<BlockHeader>;
 
   readonly retryDelay: number;
 

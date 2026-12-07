@@ -18,6 +18,8 @@ function mockedNetwork(inputs: [string, number][], outputs: [string, number][]):
 
   vi.spyOn(network as any, 'rpcCall').mockImplementation(async (...args: any[]) => {
     const [method, params] = args as [string, any[]];
+    if (method === 'getbestblockhash') return 'tipblock';
+    if (method === 'getblockheader') return { hash: params[0], height: 978841, previousblockhash: 'parentblock' };
     if (method !== 'getrawtransaction') throw new Error(`Unexpected RPC ${method}`);
     if (params[0] === 'maintx') {
       return {
@@ -25,7 +27,8 @@ function mockedNetwork(inputs: [string, number][], outputs: [string, number][]):
         vin,
         vout: outputs.map(([address, value]) => ({ value, scriptPubKey: { address } })),
         confirmations: 10,
-        blocktime: 1784671109
+        blocktime: 1784671109,
+        blockhash: 'mainblock'
       };
     }
     if (!(params[0] in prevTxs)) throw new Error('prevout unavailable');
@@ -63,5 +66,20 @@ describe('getTxData', () => {
     rpc.mockImplementation(async (method: string, params: any[]) => params[0] === 'prev0' ? Promise.reject(new Error('timeout')) : original(method, params));
 
     expect(await network.getTxData('maintx', '0x0', RECIPIENT, undefined, SENDER_A)).toBeUndefined();
+  });
+
+  it('reports the block that holds the payment', async () => {
+    const tx = await mockedNetwork([[SENDER_A, 1]], [[RECIPIENT, 0.6]]).getTxData('maintx', '0x0', RECIPIENT, undefined, SENDER_A);
+    expect(tx?.blockHash).toBe('mainblock');
+  });
+});
+
+describe('chain tip', () => {
+  it('reads the best block hash and links a header to its parent', async () => {
+    const network = mockedNetwork([], []);
+
+    expect(await network.getBestBlockHash()).toBe('tipblock');
+    expect(await network.getBlockHeader('tipblock')).toEqual({ height: 978841, previousHash: 'parentblock' });
+    expect(vi.mocked((network as any).rpcCall)).toHaveBeenCalledWith('getblockheader', ['tipblock']);
   });
 });

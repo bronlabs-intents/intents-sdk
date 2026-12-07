@@ -3,7 +3,7 @@ import { ECPairFactory } from 'ecpair';
 import * as ecc from 'tiny-secp256k1';
 import { ethers } from 'ethers';
 
-import { Network, TransactionData } from './index.js';
+import { BlockHeader, Network, TransactionData } from './index.js';
 import { AttestationCapable, SignatureScheme, verifyBip340, verifySecp256k1 } from '../attestation.js';
 import { log, settlement, unpaid } from '../utils.js';
 import { proxyFetch } from '../proxy.js';
@@ -27,6 +27,7 @@ interface BtcTransaction {
   }>;
   confirmations: number;
   blocktime?: number;
+  blockhash?: string;
 }
 
 const outputAddress = (scriptPubKey: { address?: string; addresses?: string[] }): string | undefined =>
@@ -99,6 +100,16 @@ export class BtcNetwork implements Network, AttestationCapable {
     await this.rpcCall('getblockcount');
   }
 
+  async getBestBlockHash(): Promise<string> {
+    return this.rpcCall('getbestblockhash');
+  }
+
+  async getBlockHeader(hash: string): Promise<BlockHeader> {
+    const header = await this.rpcCall('getblockheader', [hash]);
+
+    return { height: header.height, previousHash: header.previousblockhash };
+  }
+
   async getDecimals(tokenAddress: string): Promise<number> {
     if (tokenAddress !== "0x0") {
       throw new Error("Don't support tokens for BTC network");
@@ -139,7 +150,7 @@ export class BtcNetwork implements Network, AttestationCapable {
         .filter(vout => outputAddress(vout.scriptPubKey) === recipientAddress)
         .reduce((sum, vout) => sum + BigInt(Math.round(Number(vout.value) * 1e8)), 0n);
 
-      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp);
+      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp, { blockHash: tx.blockhash });
     } catch (error) {
       log.warn(`Failed to get transaction data for ${txHash}: ${error}`);
       return;

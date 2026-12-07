@@ -7,7 +7,7 @@ export * from './contracts.js';
 export * from './utils.js';
 export { configureProxy, getProxyAgentForUrl, proxyFetch } from './proxy.js';
 export { initNetworks } from './networks/index.js';
-export type { Network, TransactionData } from './networks/index.js';
+export type { BlockHeader, Network, TransactionData } from './networks/index.js';
 export * from './attestation.js';
 export * from './token.js';
 export { configureMetrics, SDK_METRICS } from './metrics.js';
