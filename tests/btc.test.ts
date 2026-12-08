@@ -19,7 +19,7 @@ function mockedNetwork(inputs: [string, number][], outputs: [string, number][]):
   vi.spyOn(network as any, 'rpcCall').mockImplementation(async (...args: any[]) => {
     const [method, params] = args as [string, any[]];
     if (method === 'getbestblockhash') return 'tipblock';
-    if (method === 'getblockheader') return { hash: params[0], height: 978841, previousblockhash: 'parentblock' };
+    if (method === 'getblockheader') return { height: 978841, previousblockhash: 'parentblock' };
     if (method !== 'getrawtransaction') throw new Error(`Unexpected RPC ${method}`);
     if (params[0] === 'maintx') {
       return {
