@@ -3,7 +3,7 @@ import { ethers } from 'ethers';
 import { Network, TransactionData } from './index.js';
 import { AttestationCapable, SignatureScheme, verifySecp256k1 } from '../attestation.js';
 import { decodeErc6909TransferAmount } from '../token.js';
-import { directPayment, log, memoize, settlement, Transfer, unpaid } from '../utils.js';
+import { directPayment, intentSettlementIds, log, memoize, settlement, Transfer, unpaid } from '../utils.js';
 import { proxyFetch } from '../proxy.js';
 
 const ERC20_TRANSFER_TOPIC = ethers.id('Transfer(address,address,uint256)');
@@ -150,8 +150,10 @@ export class EvmNetwork implements Network, AttestationCapable {
     const payer = senderAddress.toLowerCase();
     const recipient = recipientAddress.toLowerCase();
 
+    const payerIntentIds = intentSettlementIds(receipt.logs, address => address.toLowerCase() === payer);
+
     const payment = (from: string, amount: bigint, extra: Partial<TransactionData> = {}): TransactionData =>
-      settlement(from, recipientAddress, tokenAddress, amount, confirmed, timestamp, { txId: receipt.transactionHash, ...extra });
+      settlement(from, recipientAddress, tokenAddress, amount, confirmed, timestamp, { txId: receipt.transactionHash, payerIntentIds, ...extra });
 
     const tokenPayment = (transferLogs: EthTransactionReceipt['logs'], decodeAmount: (data: string) => bigint, extra: Partial<TransactionData> = {}): TransactionData => {
       const transfers: Transfer[] = transferLogs.map(l => [

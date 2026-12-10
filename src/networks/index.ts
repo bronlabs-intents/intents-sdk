@@ -25,6 +25,7 @@ export interface TransactionData {
   confirmed: boolean;
   timestamp: number;
   envelopeFrom?: string;
+  payerIntentIds?: string[];
   txId?: string;
   blockHash?: string;
 }

@@ -4,7 +4,7 @@ import { ethers } from 'ethers';
 
 import { Network, TransactionData } from "./index.js";
 import { AttestationCapable, SignatureScheme, verifySecp256k1 } from '../attestation.js';
-import { directPayment, log, memoize, settlement, Transfer, unpaid } from "../utils.js";
+import { directPayment, intentSettlementIds, log, memoize, settlement, Transfer, unpaid } from "../utils.js";
 import { proxyFetch } from '../proxy.js';
 
 const TRC20_TRANSFER_TOPIC = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -102,6 +102,7 @@ export class TrxNetwork implements Network, AttestationCapable {
     const payerBody = base58Body(senderAddress);
     const recipientBody = base58Body(recipientAddress);
     const paid = (transfers: Transfer[]): bigint => payerBody && recipientBody && !/^0+$/.test(payerBody) ? directPayment(transfers, payerBody, recipientBody) : 0n;
+    const payerIntentIds = (logs: any[] | undefined): string[] => intentSettlementIds(logs ?? [], address => !!payerBody && addrBody(address) === payerBody);
 
     if (tokenAddress === "0x0") {
       const response = await this.request(`/wallet/gettransactionbyid`, {
@@ -141,7 +142,7 @@ export class TrxNetwork implements Network, AttestationCapable {
 
       const contract = response.raw_data?.contract?.[0];
 
-      return settlement(senderAddress, recipientAddress, tokenAddress, paid(this.nativeTransfers(txHash, contract, info.internal_transactions ?? [])), confirmed, timestamp, { txId: info.id });
+      return settlement(senderAddress, recipientAddress, tokenAddress, paid(this.nativeTransfers(txHash, contract, info.internal_transactions ?? [])), confirmed, timestamp, { txId: info.id, payerIntentIds: payerIntentIds(info.log) });
     }
 
     const response = await this.request(
@@ -180,7 +181,7 @@ export class TrxNetwork implements Network, AttestationCapable {
         return [addrBody(l.topics[1]), addrBody(l.topics[2]), data ? BigInt("0x" + data) : 0n];
       });
 
-    return settlement(senderAddress, recipientAddress, tokenAddress, paid(transfers), confirmed, timestamp, { txId: response.id });
+    return settlement(senderAddress, recipientAddress, tokenAddress, paid(transfers), confirmed, timestamp, { txId: response.id, payerIntentIds: payerIntentIds(response.log) });
   }
 
   private nativeTransfers(txHash: string, contract: any, internalTransactions: any[]): Transfer[] {

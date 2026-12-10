@@ -364,7 +364,12 @@ export enum SettlementMethod {
   MintPayerSignature = 2,
   PayerSignatureEip712 = 3,
   PayerSignatureSuiPersonalMessage = 4,
+  PayerContractEvent = 5,
+  PayerSignedMemo = 6,
 }
+
+const PAYER_CONTRACT_EVENT_NETWORKS = new Set<string>([...Object.keys(EIP712_SETTLEMENT_CHAIN_IDS), 'TRX', 'testTRX']);
+const PAYER_SIGNED_MEMO_NETWORKS = new Set<string>(['SOL', 'testSOL']);
 
 // A consumer-token mint has a zero token-level `from`, so the oracle resolves the settlement sender
 // from the tx envelope. Sound only where the envelope sender provably signed the whole transaction:
@@ -387,6 +392,14 @@ export function allowedSettlementMethods(networkId: string): SettlementMethod[] 
 
   if (networkId === 'SUI') {
     methods.push(SettlementMethod.PayerSignatureSuiPersonalMessage);
+  }
+
+  if (PAYER_CONTRACT_EVENT_NETWORKS.has(networkId)) {
+    methods.push(SettlementMethod.PayerContractEvent);
+  }
+
+  if (PAYER_SIGNED_MEMO_NETWORKS.has(networkId)) {
+    methods.push(SettlementMethod.PayerSignedMemo);
   }
 
   return methods;
@@ -431,6 +444,7 @@ export interface SettlementProofInput {
   // Set by the oracle when the settlement log's token-level `from` was the zero/empty sender (a mint);
   // MintPayerSignature is rejected unless this is true (G1).
   mintContext?: { logFromWasZero: boolean };
+  payerIntentIds?: string[];
 }
 
 export interface SettlementProofVerification {
@@ -510,6 +524,16 @@ export async function verifySettlementProof(
       const sigValid = await verifyEd25519(decoded.publicKey, decoded.signature, digest);
 
       return { present: true, methodAllowed: true, valid: sigBound && sigValid, sigBound, sigValid };
+    }
+
+    case SettlementMethod.PayerContractEvent:
+    case SettlementMethod.PayerSignedMemo: {
+      const valid =
+        preimageParams.leg === 'solver' &&
+        !input.mintContext?.logFromWasZero &&
+        !!input.payerIntentIds?.includes(preimageParams.orderId);
+
+      return { present: true, methodAllowed: true, valid };
     }
 
     default:

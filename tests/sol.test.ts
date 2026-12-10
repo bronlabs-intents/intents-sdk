@@ -395,6 +395,58 @@ describe('SolNetwork.getTxData routed SPL payments', () => {
   });
 });
 
+describe('SolNetwork.getTxData intent memos', () => {
+  const INTENT_ID = 'order-0123456789abcdef';
+  const DELEGATE = 'Delegate1111111111111111111111111111111111';
+  const SENDER_ATA = '6cYYd3qTYqNJQDrazeG5FcSewphTiAn1AznChdYGm8Ta';
+  const RECEIVER_ATA = 'ReceiverAta11111111111111111111111111111111';
+  const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+  const KEYS = [FEE_PAYER, DELEGATE, SENDER_ATA, RECEIVER_ATA, TOKEN_PROGRAM, MEMO_PROGRAM];
+
+  const indexed = (accountIndex: number, owner: string, amount: string) => ({ ...balance(owner, amount), accountIndex });
+  const transfer = (authorityIndex: number) => ({ programIdIndex: 4, accounts: [2, 3, authorityIndex], data: bs58.encode(Buffer.from([3, 88, 2, 0, 0, 0, 0, 0, 0])) });
+  const memo = (text: string) => ({ programIdIndex: 5, accounts: [], data: bs58.encode(Buffer.from(text)) });
+
+  const meta = {
+    preTokenBalances: [indexed(2, SENDER, '1000'), indexed(3, RECEIVER, '0')],
+    postTokenBalances: [indexed(2, SENDER, '400'), indexed(3, RECEIVER, '600')],
+  };
+
+  beforeEach(() => { vi.mocked(proxyFetch).mockReset(); });
+
+  it('reports the memo of a transfer signed by the payer delegate', async () => {
+    mockTransaction(meta, KEYS, [transfer(1), memo(INTENT_ID)], { signers: 2 });
+
+    const tx = await new SolNetwork('http://rpc', 10).getTxData('sig', MINT, RECEIVER, undefined, SENDER);
+
+    expect(tx).toMatchObject({ from: SENDER, amount: 600n, payerIntentIds: [INTENT_ID] });
+  });
+
+  it('ignores the memo when the transfer authority did not sign the transaction', async () => {
+    mockTransaction(meta, KEYS, [transfer(1), memo(INTENT_ID)], { signers: 1 });
+
+    const tx = await new SolNetwork('http://rpc', 10).getTxData('sig', MINT, RECEIVER, undefined, SENDER);
+
+    expect(tx).toMatchObject({ from: SENDER, amount: 600n, payerIntentIds: [] });
+  });
+
+  it('ignores the memo when no transfer debits a payer account', async () => {
+    mockTransaction(meta, KEYS, [memo(INTENT_ID)], { signers: 2 });
+
+    const tx = await new SolNetwork('http://rpc', 10).getTxData('sig', MINT, RECEIVER, undefined, SENDER);
+
+    expect(tx?.payerIntentIds).toEqual([]);
+  });
+
+  it('ignores a memo written by an inner instruction', async () => {
+    mockTransaction({ ...meta, innerInstructions: [{ index: 0, instructions: [memo(INTENT_ID)] }] }, KEYS, [transfer(1)], { signers: 2 });
+
+    const tx = await new SolNetwork('http://rpc', 10).getTxData('sig', MINT, RECEIVER, undefined, SENDER);
+
+    expect(tx?.payerIntentIds).toEqual([]);
+  });
+});
+
 describe('allowedSettlementMethods', () => {
   it('allows mint settlements on Solana', () => {
     expect(allowedSettlementMethods('SOL')).toContain(SettlementMethod.MintPayerSignature);

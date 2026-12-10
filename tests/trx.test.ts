@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fromHex } from 'tron-format-address';
+import { ethers } from 'ethers';
 
 import { TrxNetwork } from '../src/networks/trx.js';
 
@@ -155,5 +156,41 @@ describe('TrxNetwork.getTxData TRC20', () => {
     const tx = await mockedNetwork({ logs }).getTxData('hash', fromHex(TOKEN), fromHex(RECIPIENT), undefined, fromHex(WALLET));
 
     expect(tx).toMatchObject({ from: '', amount: 0n });
+  });
+});
+
+describe('TrxNetwork.getTxData intent settlement events', () => {
+  const INTENT_ID = 'order-0123456789abcdef';
+  const SETTLEMENT_TOPIC = ethers.id('BronIntentSettlement(string)').slice(2);
+
+  const settlementLog = (address: string, intentId: string) => ({
+    address: address.slice(2),
+    topics: [SETTLEMENT_TOPIC],
+    data: ethers.AbiCoder.defaultAbiCoder().encode(['string'], [intentId]).slice(2)
+  });
+
+  it('reports the intent id emitted by the paying contract on a TRC20 payment', async () => {
+    const logs = [transferLog(WALLET, RECIPIENT, 500n), settlementLog(WALLET, INTENT_ID)];
+
+    const tx = await mockedNetwork({ logs }).getTxData('hash', fromHex(TOKEN), fromHex(RECIPIENT), undefined, fromHex(WALLET));
+
+    expect(tx).toMatchObject({ from: fromHex(WALLET), amount: 500n, payerIntentIds: [INTENT_ID] });
+  });
+
+  it('ignores the event emitted by any other contract', async () => {
+    const logs = [transferLog(WALLET, RECIPIENT, 500n), settlementLog(ROUTER, INTENT_ID)];
+
+    const tx = await mockedNetwork({ logs }).getTxData('hash', fromHex(TOKEN), fromHex(RECIPIENT), undefined, fromHex(WALLET));
+
+    expect(tx?.payerIntentIds).toEqual([]);
+  });
+
+  it('reports the event on a native payment made by the contract', async () => {
+    const internals = [internal(WALLET, RECIPIENT, 700)];
+    const logs = [settlementLog(WALLET, INTENT_ID)];
+
+    const tx = await mockedNetwork({ contract: walletCall, internals, logs }).getTxData('hash', '0x0', fromHex(RECIPIENT), undefined, fromHex(WALLET));
+
+    expect(tx).toMatchObject({ from: fromHex(WALLET), amount: 700n, payerIntentIds: [INTENT_ID] });
   });
 });
