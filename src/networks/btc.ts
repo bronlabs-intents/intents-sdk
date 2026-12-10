@@ -45,12 +45,12 @@ const ECPair = ECPairFactory(ecc);
 export class BtcNetwork implements Network, AttestationCapable {
   private readonly rpcUrl: string;
   private readonly confirmations: number;
-  private readonly fork?: { bech32Prefix: string; p2wpkh: boolean };
+  private readonly fork?: { bech32Prefix: string; p2wpkh: boolean; p2wsh?: boolean };
   private readonly nativeAssetDecimals: number = 8;
   readonly retryDelay: number = 30000;
   readonly signatureScheme = SignatureScheme.Secp256k1;
 
-  constructor(rpcUrl: string, confirmations: number = 6, fork?: { bech32Prefix: string; p2wpkh: boolean }) {
+  constructor(rpcUrl: string, confirmations: number = 6, fork?: { bech32Prefix: string; p2wpkh: boolean; p2wsh?: boolean }) {
     this.rpcUrl = rpcUrl;
     this.confirmations = confirmations;
     this.fork = fork;
@@ -79,8 +79,12 @@ export class BtcNetwork implements Network, AttestationCapable {
     const pubkey = this.compressedPubkey(publicKey);
 
     if (this.fork) {
+      const { bech32Prefix, p2wpkh, p2wsh } = this.fork;
+      const checksigScript = bitcoin.script.compile([pubkey, bitcoin.opcodes.OP_CHECKSIG]);
+
       return address === this.addressFromPublicKey(publicKey)
-        || (this.fork.p2wpkh && address === bitcoin.address.toBech32(bitcoin.crypto.hash160(pubkey), 0, this.fork.bech32Prefix));
+        || (p2wpkh && address === bitcoin.address.toBech32(bitcoin.crypto.hash160(pubkey), 0, bech32Prefix))
+        || (!!p2wsh && address === bitcoin.address.toBech32(bitcoin.crypto.sha256(checksigScript), 0, bech32Prefix));
     }
 
     const candidates = [bitcoin.networks.bitcoin, bitcoin.networks.testnet].flatMap((net) => [

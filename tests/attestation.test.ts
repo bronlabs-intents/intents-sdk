@@ -283,6 +283,27 @@ test('btc forks: sigBound binds the untweaked P2TR and P2WPKH of the key under t
   expect(await attestationKeyMatchesAddress(net, pub, bitcoin.address.toBech32(otherPubkey.subarray(1), 1, 'tc'))).toBe(false);
 });
 
+test('btc forks: sigBound binds the P2WSH of a single-key checksig script only where the fork has it', async () => {
+  const pub = new ethers.Wallet('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d').signingKey.publicKey;
+  const pubkey = Buffer.from(ethers.getBytes(ethers.SigningKey.computePublicKey(pub, true)));
+  const witnessScript = Buffer.concat([Buffer.from([0x21]), pubkey, Buffer.from([0xac])]);
+  const scriptHash = bitcoin.address.toBech32(bitcoin.crypto.sha256(witnessScript), 0, 'tc');
+
+  const withP2wsh = new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: true, p2wsh: true });
+  expect(scriptHash.startsWith('tc1q') && scriptHash.length === 62, 'witness v0 with a 32-byte program').toBe(true);
+  expect(await attestationKeyMatchesAddress(withP2wsh, pub, scriptHash)).toBe(true);
+  expect(await attestationKeyMatchesAddress(withP2wsh, pub, bitcoin.address.toBech32(pubkey.subarray(1), 1, 'tc'))).toBe(true);
+
+  const withoutP2wsh = new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: true });
+  expect(await attestationKeyMatchesAddress(withoutP2wsh, pub, scriptHash)).toBe(false);
+
+  const otherKey = new ethers.Wallet(ethers.id('btc-fork-other')).signingKey.publicKey;
+  expect(await attestationKeyMatchesAddress(withP2wsh, otherKey, scriptHash)).toBe(false);
+
+  const multisigScript = Buffer.concat([Buffer.from([0x51, 0x21]), pubkey, Buffer.from([0x51, 0xae])]);
+  expect(await attestationKeyMatchesAddress(withP2wsh, pub, bitcoin.address.toBech32(bitcoin.crypto.sha256(multisigScript), 0, 'tc'))).toBe(false);
+});
+
 test('payer-signature proof: abi.encode round-trip preserves publicKey + signature', () => {
   const wallet = new ethers.Wallet('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
   const sig = wallet.signingKey.sign(secp256k1Digest(buildAttestationPreimage(params))).serialized;
