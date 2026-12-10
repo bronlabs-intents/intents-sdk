@@ -72,19 +72,17 @@ export class BtcNetwork implements Network, AttestationCapable {
     }
 
     return verifyBip340(publicKey, signature, preimage)
-      || (this.fork.p2wpkh && verifySecp256k1(publicKey, signature, preimage));
+      || ((this.fork.p2wpkh || !!this.fork.p2wsh) && verifySecp256k1(publicKey, signature, preimage));
   }
 
   matchesAddress(publicKey: string, address: string): boolean {
     const pubkey = this.compressedPubkey(publicKey);
 
     if (this.fork) {
-      const { bech32Prefix, p2wpkh, p2wsh } = this.fork;
-      const checksigScript = bitcoin.script.compile([pubkey, bitcoin.opcodes.OP_CHECKSIG]);
-
       return address === this.addressFromPublicKey(publicKey)
-        || (p2wpkh && address === bitcoin.address.toBech32(bitcoin.crypto.hash160(pubkey), 0, bech32Prefix))
-        || (!!p2wsh && address === bitcoin.address.toBech32(bitcoin.crypto.sha256(checksigScript), 0, bech32Prefix));
+        || (this.fork.p2wpkh && address === bitcoin.address.toBech32(bitcoin.crypto.hash160(pubkey), 0, this.fork.bech32Prefix))
+        || (!!this.fork.p2wsh
+          && address === bitcoin.address.toBech32(bitcoin.crypto.sha256(bitcoin.script.compile([pubkey, bitcoin.opcodes.OP_CHECKSIG])), 0, this.fork.bech32Prefix));
     }
 
     const candidates = [bitcoin.networks.bitcoin, bitcoin.networks.testnet].flatMap((net) => [

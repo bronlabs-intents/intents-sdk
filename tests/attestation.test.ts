@@ -28,6 +28,7 @@ import { TrxNetwork } from '../src/networks/trx.js';
 import { XrpNetwork } from '../src/networks/xrp.js';
 import { CosmosNetwork } from '../src/networks/cosmos.js';
 import { BtcNetwork } from '../src/networks/btc.js';
+import { initNetworks } from '../src/networks/index.js';
 import { SolNetwork } from '../src/networks/sol.js';
 import { TonNetwork } from '../src/networks/ton.js';
 
@@ -256,6 +257,7 @@ test('btc forks: attestation is BIP340 over the raw preimage, ECDSA only where t
   const ecdsa = wallet.signingKey.sign(secp256k1Digest(preimage)).serialized;
   expect(taprootOnly.verifyAttestation(pub, ecdsa, preimage)).toBe(false);
   expect(withP2wpkh.verifyAttestation(pub, ecdsa, preimage)).toBe(true);
+  expect(new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: false, p2wsh: true }).verifyAttestation(pub, ecdsa, preimage)).toBe(true);
 });
 
 test('btc forks: sigBound binds the untweaked P2TR and P2WPKH of the key under the fork prefix only', async () => {
@@ -287,21 +289,22 @@ test('btc forks: sigBound binds the P2WSH of a single-key checksig script only w
   const pub = new ethers.Wallet('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d').signingKey.publicKey;
   const pubkey = Buffer.from(ethers.getBytes(ethers.SigningKey.computePublicKey(pub, true)));
   const witnessScript = Buffer.concat([Buffer.from([0x21]), pubkey, Buffer.from([0xac])]);
-  const scriptHash = bitcoin.address.toBech32(bitcoin.crypto.sha256(witnessScript), 0, 'tc');
+  const p2wsh = bitcoin.address.toBech32(bitcoin.crypto.sha256(witnessScript), 0, 'tc');
+  expect(p2wsh.startsWith('tc1q') && p2wsh.length === 62, 'witness v0 with a 32-byte program').toBe(true);
 
-  const withP2wsh = new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: true, p2wsh: true });
-  expect(scriptHash.startsWith('tc1q') && scriptHash.length === 62, 'witness v0 with a 32-byte program').toBe(true);
-  expect(await attestationKeyMatchesAddress(withP2wsh, pub, scriptHash)).toBe(true);
-  expect(await attestationKeyMatchesAddress(withP2wsh, pub, bitcoin.address.toBech32(pubkey.subarray(1), 1, 'tc'))).toBe(true);
+  const { TSC, PRL } = initNetworks({ TSC: { rpcUrl: RPC }, PRL: { rpcUrl: RPC } }) as Record<string, BtcNetwork>;
+  expect(await attestationKeyMatchesAddress(TSC, pub, p2wsh)).toBe(true);
+  expect(await attestationKeyMatchesAddress(TSC, pub, bitcoin.address.toBech32(pubkey.subarray(1), 1, 'tc'))).toBe(true);
+  expect(await attestationKeyMatchesAddress(TSC, pub, bitcoin.address.toBech32(bitcoin.crypto.hash160(pubkey), 0, 'tc'))).toBe(true);
 
-  const withoutP2wsh = new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: true });
-  expect(await attestationKeyMatchesAddress(withoutP2wsh, pub, scriptHash)).toBe(false);
+  expect(await attestationKeyMatchesAddress(PRL, pub, bitcoin.address.toBech32(bitcoin.crypto.sha256(witnessScript), 0, 'prl'))).toBe(false);
+  expect(await attestationKeyMatchesAddress(new BtcNetwork(RPC, 1, { bech32Prefix: 'tc', p2wpkh: true }), pub, p2wsh)).toBe(false);
 
   const otherKey = new ethers.Wallet(ethers.id('btc-fork-other')).signingKey.publicKey;
-  expect(await attestationKeyMatchesAddress(withP2wsh, otherKey, scriptHash)).toBe(false);
+  expect(await attestationKeyMatchesAddress(TSC, otherKey, p2wsh)).toBe(false);
 
   const multisigScript = Buffer.concat([Buffer.from([0x51, 0x21]), pubkey, Buffer.from([0x51, 0xae])]);
-  expect(await attestationKeyMatchesAddress(withP2wsh, pub, bitcoin.address.toBech32(bitcoin.crypto.sha256(multisigScript), 0, 'tc'))).toBe(false);
+  expect(await attestationKeyMatchesAddress(TSC, pub, bitcoin.address.toBech32(bitcoin.crypto.sha256(multisigScript), 0, 'tc'))).toBe(false);
 });
 
 test('payer-signature proof: abi.encode round-trip preserves publicKey + signature', () => {
