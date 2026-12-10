@@ -260,6 +260,56 @@ describe('EvmNetwork.getTxData ERC20', () => {
   });
 });
 
+describe('EvmNetwork.getTxData intent settlement events', () => {
+  const INTENT_ID = 'order-0123456789abcdef';
+
+  const settlementLog = (address: string, intentId: string, topics = [ethers.id('BronIntentSettlement(string)')]) => ({
+    address,
+    topics,
+    data: ethers.AbiCoder.defaultAbiCoder().encode(['string'], [intentId])
+  });
+
+  beforeEach(() => { vi.mocked(proxyFetch).mockReset(); });
+
+  it('reports the intent id emitted by the paying contract', async () => {
+    mockRpc({ logs: [transferLog(WALLET, RECIPIENT, 500n), settlementLog(WALLET, INTENT_ID)] });
+
+    const tx = await network().getTxData('0xhash', TOKEN, RECIPIENT, undefined, WALLET);
+
+    expect(tx).toMatchObject({ from: WALLET, amount: 500n, payerIntentIds: [INTENT_ID] });
+  });
+
+  it('ignores the event emitted by any other contract', async () => {
+    mockRpc({ logs: [transferLog(WALLET, RECIPIENT, 500n), settlementLog(ROUTER, INTENT_ID)] });
+
+    const tx = await network().getTxData('0xhash', TOKEN, RECIPIENT, undefined, WALLET);
+
+    expect(tx?.payerIntentIds).toEqual([]);
+  });
+
+  it('ignores an indexed id and a malformed payload', async () => {
+    mockRpc({
+      logs: [
+        transferLog(WALLET, RECIPIENT, 500n),
+        settlementLog(WALLET, INTENT_ID, [ethers.id('BronIntentSettlement(string)'), ethers.id(INTENT_ID)]),
+        { address: WALLET, topics: [ethers.id('BronIntentSettlement(string)')], data: '0x1234' }
+      ]
+    });
+
+    const tx = await network().getTxData('0xhash', TOKEN, RECIPIENT, undefined, WALLET);
+
+    expect(tx?.payerIntentIds).toEqual([]);
+  });
+
+  it('reports the event on a native payment made by the contract', async () => {
+    mockRpc({ trace: walletPayout(), logs: [settlementLog(WALLET, INTENT_ID)] });
+
+    const tx = await network().getTxData('0xhash', '0x0', RECIPIENT, undefined, WALLET);
+
+    expect(tx).toMatchObject({ from: WALLET, amount: AMOUNT, payerIntentIds: [INTENT_ID] });
+  });
+});
+
 describe('EvmNetwork.ping', () => {
   it('accepts an RPC that serves debug_traceTransaction', async () => {
     mockRpc({ traceError: { code: -32000, message: 'transaction not found' } });

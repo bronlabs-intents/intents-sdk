@@ -1,4 +1,5 @@
 import * as winston from 'winston';
+import { ethers } from 'ethers';
 
 import type { TransactionData } from './networks/index.js';
 
@@ -97,6 +98,24 @@ export function settlement(from: string, to: string, token: string, amount: bigi
 }
 
 export const unpaid = (confirmed: boolean, timestamp: number): TransactionData => settlement("", "", "", 0n, confirmed, timestamp);
+
+const INTENT_SETTLEMENT_TOPIC = ethers.id('BronIntentSettlement(string)').slice(2);
+
+export function intentSettlementIds(logs: { address?: string; topics?: string[]; data?: string }[], emittedByPayer: (address: string) => boolean): string[] {
+  return logs
+    .filter(l =>
+      l.topics?.length === 1 &&
+      l.topics[0].replace(/^0x/, '').toLowerCase() === INTENT_SETTLEMENT_TOPIC &&
+      emittedByPayer(l.address ?? '')
+    )
+    .flatMap(l => {
+      try {
+        return [ethers.AbiCoder.defaultAbiCoder().decode(['string'], '0x' + (l.data ?? '').replace(/^0x/, ''))[0] as string];
+      } catch {
+        return [];
+      }
+    });
+}
 
 export function directPayment(transfers: Transfer[], payer: string, recipient: string): bigint {
   let paid = 0n;

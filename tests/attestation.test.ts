@@ -324,6 +324,42 @@ test('verifySettlementProof: method None is not present (legacy pass-through)', 
   expect(v.valid).toBe(false);
 });
 
+test('verifySettlementProof: PayerContractEvent and PayerSignedMemo accept only the solver leg carrying this order id', async () => {
+  const net = new EvmNetwork(RPC, 1);
+  const solverLeg: AttestationMessageParams = { ...params, leg: 'solver' };
+  const event = { method: SettlementMethod.PayerContractEvent, proof: '0x' };
+  const memo = { method: SettlementMethod.PayerSignedMemo, proof: '0x' };
+
+  for (const networkId of ['ETH', 'TRX']) {
+    const ok = await verifySettlementProof(net, networkId, { ...event, payerIntentIds: ['other', solverLeg.orderId] }, solverLeg, params.counterparty);
+    expect(ok).toMatchObject({ present: true, methodAllowed: true, valid: true });
+  }
+
+  const okMemo = await verifySettlementProof(net, 'SOL', { ...memo, payerIntentIds: [solverLeg.orderId] }, solverLeg, params.counterparty);
+  expect(okMemo.valid).toBe(true);
+
+  const otherOrder = await verifySettlementProof(net, 'ETH', { ...event, payerIntentIds: ['order-abcd'] }, solverLeg, params.counterparty);
+  expect(otherOrder).toMatchObject({ present: true, methodAllowed: true, valid: false });
+
+  const nothingFound = await verifySettlementProof(net, 'ETH', event, solverLeg, params.counterparty);
+  expect(nothingFound.valid).toBe(false);
+
+  const userLeg = await verifySettlementProof(net, 'ETH', { ...event, payerIntentIds: [params.orderId] }, params, params.counterparty);
+  expect(userLeg.valid).toBe(false);
+
+  const mint = await verifySettlementProof(net, 'ETH', { ...event, payerIntentIds: [solverLeg.orderId], mintContext: { logFromWasZero: true } }, solverLeg, params.counterparty);
+  expect(mint.valid).toBe(false);
+
+  const eventOnSolana = await verifySettlementProof(net, 'SOL', { ...event, payerIntentIds: [solverLeg.orderId] }, solverLeg, params.counterparty);
+  expect(eventOnSolana).toMatchObject({ methodAllowed: false, valid: false });
+
+  const memoOnEvm = await verifySettlementProof(net, 'ETH', { ...memo, payerIntentIds: [solverLeg.orderId] }, solverLeg, params.counterparty);
+  expect(memoOnEvm).toMatchObject({ methodAllowed: false, valid: false });
+
+  const eventOnBitcoin = await verifySettlementProof(net, 'BTC', { ...event, payerIntentIds: [solverLeg.orderId] }, solverLeg, params.counterparty);
+  expect(eventOnBitcoin).toMatchObject({ methodAllowed: false, valid: false });
+});
+
 test('verifySettlementProof: PayerSignature verifies a real proof, rejects tamper and unknown method', async () => {
   const wallet = new ethers.Wallet('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
   const net = new EvmNetwork(RPC, 1);

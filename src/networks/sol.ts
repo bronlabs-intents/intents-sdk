@@ -12,6 +12,10 @@ const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "
 const MINT_TO = 7;
 const MINT_TO_CHECKED = 14;
 const MINT_TO_INSTRUCTIONS = new Set([MINT_TO, MINT_TO_CHECKED]);
+const MEMO_PROGRAMS = new Set(["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EGUBASQRAvqvg"]);
+const TRANSFER = 3;
+const TRANSFER_CHECKED = 12;
+const TRANSFER_AUTHORITY_ACCOUNT = new Map([[TRANSFER, 2], [TRANSFER_CHECKED, 3]]);
 
 function tokenDeltasByOwner(preTokenBalances: any[], postTokenBalances: any[]): Map<string, bigint> {
   const accounts = new Map<number, { owner?: string; delta: bigint }>();
@@ -150,8 +154,10 @@ export class SolNetwork implements Network, AttestationCapable {
       ...(result.meta.loadedAddresses?.readonly ?? [])
     ];
 
+    const payerIntentIds = this.payerIntentIds(result, accountKeys, tokenAddress, senderAddress);
+
     if (tokenAddress === "0x0") {
-      return settlement(senderAddress, recipientAddress, tokenAddress, this.nativeContribution(result.meta, accountKeys, senderAddress, recipientAddress), confirmed, timestamp);
+      return settlement(senderAddress, recipientAddress, tokenAddress, this.nativeContribution(result.meta, accountKeys, senderAddress, recipientAddress), confirmed, timestamp, { payerIntentIds });
     }
 
     const deltas = tokenDeltasByOwner(
@@ -162,7 +168,7 @@ export class SolNetwork implements Network, AttestationCapable {
     const paid = provableContribution(deltas, new Set([senderAddress]), recipientAddress);
 
     if (paid > 0n) {
-      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp);
+      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp, { payerIntentIds });
     }
 
     const minted = provableContribution(deltas, new Set([senderAddress, UNATTRIBUTED]), recipientAddress);
@@ -186,6 +192,42 @@ export class SolNetwork implements Network, AttestationCapable {
     return settlement("", recipientAddress, tokenAddress, minted, confirmed, timestamp, {
       envelopeFrom: await this.someMintSigned(mints, signers) ? accountKeys[0] : undefined
     });
+  }
+
+  private payerIntentIds(result: any, accountKeys: string[], tokenAddress: string, senderAddress: string): string[] {
+    const signers = new Set(accountKeys.slice(0, result.transaction.message.header.numRequiredSignatures));
+    const topLevel: any[] = result.transaction.message.instructions;
+
+    if (tokenAddress === "0x0") {
+      if (!signers.has(senderAddress)) {
+        return [];
+      }
+    } else {
+      const ownedByPayer = (balance: any) => balance.mint === tokenAddress && balance.owner === senderAddress;
+      const post: any[] = result.meta.postTokenBalances ?? [];
+
+      const payerAccounts = new Set<string>(
+        (result.meta.preTokenBalances ?? [])
+          .filter((pre: any) => ownedByPayer(pre) && post.every((balance) => balance.accountIndex !== pre.accountIndex || ownedByPayer(balance)))
+          .map((pre: any) => accountKeys[pre.accountIndex])
+      );
+
+      const authorities = [...topLevel, ...(result.meta.innerInstructions ?? []).flatMap((inner: any) => inner.instructions)]
+        .filter((instruction: any) =>
+          TOKEN_PROGRAMS.has(accountKeys[instruction.programIdIndex]) &&
+          TRANSFER_AUTHORITY_ACCOUNT.has(bs58.decode(instruction.data)[0]) &&
+          payerAccounts.has(accountKeys[instruction.accounts[0]])
+        )
+        .map((instruction: any) => accountKeys[instruction.accounts[TRANSFER_AUTHORITY_ACCOUNT.get(bs58.decode(instruction.data)[0])!]]);
+
+      if (authorities.length === 0 || !authorities.every((authority) => signers.has(authority))) {
+        return [];
+      }
+    }
+
+    return topLevel
+      .filter((instruction: any) => MEMO_PROGRAMS.has(accountKeys[instruction.programIdIndex]))
+      .map((instruction: any) => Buffer.from(bs58.decode(instruction.data)).toString('utf8'));
   }
 
   private async someMintSigned(mints: { authority: string; multisigSigners: string[] }[], signers: Set<string>): Promise<boolean> {
