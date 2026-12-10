@@ -12,7 +12,7 @@ const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "
 const MINT_TO = 7;
 const MINT_TO_CHECKED = 14;
 const MINT_TO_INSTRUCTIONS = new Set([MINT_TO, MINT_TO_CHECKED]);
-const MEMO_PROGRAMS = new Set(["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EGUBASQRAvqvg"]);
+const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 const TRANSFER = 3;
 const TRANSFER_CHECKED = 12;
 const TRANSFER_AUTHORITY_ACCOUNT = new Map([[TRANSFER, 2], [TRANSFER_CHECKED, 3]]);
@@ -154,10 +154,10 @@ export class SolNetwork implements Network, AttestationCapable {
       ...(result.meta.loadedAddresses?.readonly ?? [])
     ];
 
-    const payerIntentIds = this.payerIntentIds(result, accountKeys, tokenAddress, senderAddress);
-
     if (tokenAddress === "0x0") {
-      return settlement(senderAddress, recipientAddress, tokenAddress, this.nativeContribution(result.meta, accountKeys, senderAddress, recipientAddress), confirmed, timestamp, { payerIntentIds });
+      return settlement(senderAddress, recipientAddress, tokenAddress, this.nativeContribution(result.meta, accountKeys, senderAddress, recipientAddress), confirmed, timestamp, {
+        payerIntentIds: this.payerIntentIds(result, accountKeys, tokenAddress, senderAddress)
+      });
     }
 
     const deltas = tokenDeltasByOwner(
@@ -168,7 +168,9 @@ export class SolNetwork implements Network, AttestationCapable {
     const paid = provableContribution(deltas, new Set([senderAddress]), recipientAddress);
 
     if (paid > 0n) {
-      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp, { payerIntentIds });
+      return settlement(senderAddress, recipientAddress, tokenAddress, paid, confirmed, timestamp, {
+        payerIntentIds: this.payerIntentIds(result, accountKeys, tokenAddress, senderAddress)
+      });
     }
 
     const minted = provableContribution(deltas, new Set([senderAddress, UNATTRIBUTED]), recipientAddress);
@@ -203,14 +205,16 @@ export class SolNetwork implements Network, AttestationCapable {
         return [];
       }
     } else {
-      const ownedByPayer = (balance: any) => balance.mint === tokenAddress && balance.owner === senderAddress;
-      const post: any[] = result.meta.postTokenBalances ?? [];
+      const ownedBy = (balance: any) => balance?.mint === tokenAddress && balance?.owner === senderAddress;
+      const payerAccounts = new Set<string>();
 
-      const payerAccounts = new Set<string>(
-        (result.meta.preTokenBalances ?? [])
-          .filter((pre: any) => ownedByPayer(pre) && post.every((balance) => balance.accountIndex !== pre.accountIndex || ownedByPayer(balance)))
-          .map((pre: any) => accountKeys[pre.accountIndex])
-      );
+      for (const pre of result.meta.preTokenBalances ?? []) {
+        const post = (result.meta.postTokenBalances ?? []).find((balance: any) => balance.accountIndex === pre.accountIndex);
+
+        if (ownedBy(pre) && (!post || ownedBy(post))) {
+          payerAccounts.add(accountKeys[pre.accountIndex]);
+        }
+      }
 
       const authorities = [...topLevel, ...(result.meta.innerInstructions ?? []).flatMap((inner: any) => inner.instructions)]
         .filter((instruction: any) =>
@@ -226,7 +230,7 @@ export class SolNetwork implements Network, AttestationCapable {
     }
 
     return topLevel
-      .filter((instruction: any) => MEMO_PROGRAMS.has(accountKeys[instruction.programIdIndex]))
+      .filter((instruction: any) => accountKeys[instruction.programIdIndex] === MEMO_PROGRAM)
       .map((instruction: any) => Buffer.from(bs58.decode(instruction.data)).toString('utf8'));
   }
 

@@ -289,7 +289,7 @@ describe('TaoNetwork attestation', () => {
 });
 
 describe('MON settlement methods', () => {
-  it('allows payer signature and EIP-712', () => {
+  it('allows payer signature, EIP-712 and contract event', () => {
     expect(allowedSettlementMethods('MON')).toEqual([SettlementMethod.PayerSignature, SettlementMethod.PayerSignatureEip712, SettlementMethod.PayerContractEvent]);
   });
 });
