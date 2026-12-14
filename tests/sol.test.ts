@@ -196,7 +196,7 @@ describe('SolNetwork.getTxData', () => {
                   preTokenBalances: [balance(SENDER, '1000'), balance(RECEIVER, '0')],
                   postTokenBalances: [balance(SENDER, '400'), balance(RECEIVER, '600')],
                 },
-                transaction: { message: { accountKeys: [FEE_PAYER, SENDER], header: { numRequiredSignatures: 2 } } },
+                transaction: { message: { accountKeys: [FEE_PAYER, SENDER], header: { numRequiredSignatures: 2 }, instructions: [] } },
               },
             }
           : { error: { code: -32015, message: 'Transaction version (1) is not supported by the requesting client.' } };
