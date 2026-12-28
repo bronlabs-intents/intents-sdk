@@ -354,6 +354,18 @@ describe('node connection', () => {
     expect(options.clientOptions).toEqual({});
   });
 
+  it('sends the configured gRPC metadata next to the chain header', () => {
+    const options = transportOptions(new SuiNetwork('https://gateway.example.org/sui', { 'x-token': 'secret' }));
+
+    expect(options.meta).toEqual({ 'x-chain': 'sui', 'x-token': 'secret' });
+  });
+
+  it('lets the configured gRPC metadata replace the chain header', () => {
+    const options = transportOptions(new SuiNetwork('https://gateway.example.org/sui', { 'x-chain': 'mainnet' }));
+
+    expect(options.meta).toEqual({ 'x-chain': 'mainnet' });
+  });
+
   it('tunnels through the configured proxy', () => {
     configureProxy('http://oracle:p%40ss@proxy.local:3128');
 

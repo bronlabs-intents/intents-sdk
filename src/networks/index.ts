@@ -87,7 +87,7 @@ const networkBuilders = {
   "TAO": (cf: NetworkConfig) => new TaoNetwork(cf.rpcUrl),
   "PRL": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 10, { bech32Prefix: 'prl', p2wpkh: false }),
   "TSC": (cf: NetworkConfig) => new BtcNetwork(cf.rpcUrl, 6, { bech32Prefix: 'tc', p2wpkh: true, p2wsh: true }),
-  "SUI": (cf: NetworkConfig) => new SuiNetwork(cf.rpcUrl),
+  "SUI": (cf: NetworkConfig) => new SuiNetwork(cf.rpcUrl, cf.grpcMetadata),
   "NEAR": (cf: NetworkConfig) => new NearNetwork(cf.rpcUrl),
   "ZEC": (cf: NetworkConfig) => new ZecNetwork(cf.rpcUrl, 12),
 }

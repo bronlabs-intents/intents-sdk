@@ -118,7 +118,7 @@ export class SuiNetwork implements Network, AttestationCapable {
   readonly retryDelay: number = 5000;
   readonly signatureScheme = SignatureScheme.Ed25519;
 
-  constructor(rpcUrl: string) {
+  constructor(rpcUrl: string, private readonly grpcMetadata: Record<string, string> = {}) {
     this.rpcUrl = rpcUrl;
   }
 
@@ -151,7 +151,7 @@ export class SuiNetwork implements Network, AttestationCapable {
         host: proxy ? `${proxy.hostname}:${proxy.port || 80}` : target,
         channelCredentials: tls ? ChannelCredentials.createSsl() : ChannelCredentials.createInsecure(),
         clientOptions: tunnel,
-        meta: chain ? { 'x-chain': chain } : {},
+        meta: { ...(chain ? { 'x-chain': chain } : {}), ...this.grpcMetadata },
         timeout: REQUEST_TIMEOUT_MS,
       }),
     });
