@@ -102,8 +102,11 @@ interface NetworkConfig {
   rpcUrl: string;
   walletAddress?: string;
   walletPrivateKey?: string;
+  grpcMetadata?: Record<string, string>;
 }
 ```
+
+`grpcMetadata` is sent as gRPC metadata with every call of a gRPC network (currently `SUI`). Use it when the provider authenticates with a header, for example `{ "x-token": "your-token" }`. A path in the Sui `rpcUrl` is still sent as `x-chain`; a `grpcMetadata` entry with the same key replaces it.
 
 ### Settlement verification RPC requirements
 

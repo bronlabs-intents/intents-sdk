@@ -1,6 +1,7 @@
 export interface NetworkConfig {
   rpcUrl: string;
   rpcAuthToken?: string;
+  grpcMetadata?: Record<string, string>;
   walletAddress?: string
   walletPrivateKey?: string;
   scanApiUrl?: string;
