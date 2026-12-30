@@ -447,6 +447,32 @@
   },
   {
     "inputs": [],
+    "name": "insuranceManager",
+    "outputs": [
+      {
+        "internalType": "contract IInsuranceManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "networkManager",
+    "outputs": [
+      {
+        "internalType": "contract INetworkManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "oracleAggregator",
     "outputs": [
       {
@@ -487,84 +513,6 @@
   {
     "inputs": [],
     "name": "renounceOwnership",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_broadcasterRegister",
-        "type": "address"
-      }
-    ],
-    "name": "setBroadcasterRegister",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_bronToken",
-        "type": "address"
-      }
-    ],
-    "name": "setBronToken",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_feeCalculator",
-        "type": "address"
-      }
-    ],
-    "name": "setFeeCalculator",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_oracleAggregator",
-        "type": "address"
-      }
-    ],
-    "name": "setOracleAggregator",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_orderEngine",
-        "type": "address"
-      }
-    ],
-    "name": "setOrderEngine",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_solverRegister",
-        "type": "address"
-      }
-    ],
-    "name": "setSolverRegister",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

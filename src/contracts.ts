@@ -16,7 +16,9 @@ export enum OrderStatus {
   WAIT_FOR_ORACLE_CONFIRM_SOLVER_TX,
   COMPLETED,
   LIQUIDATED,
-  CANCELLED
+  CANCELLED,
+  TO_BE_LIQUIDATED,
+  DECIDE_BY_DAO
 }
 
 interface BaseParams {
@@ -44,7 +46,7 @@ interface PricingParams {
 }
 
 export interface Order {
-  status: number;
+  status: bigint;
   user: string;
   solver: string;
   baseParams: BaseParams;
@@ -83,7 +85,7 @@ export interface OrderEngineContract {
     maxPrice_e18: bigint;
     auctionDuration: bigint;
     liquidationReceiver: string;
-  }, networkParams?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+  }, userSettlementFromAddress: string, frontEndFee: bigint, networkParams?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 
   getOrder(orderId: string): Promise<Order>;
 
@@ -99,13 +101,29 @@ export interface OrderEngineContract {
 
   setSolverTxOnQuoteNetwork(orderId: string, txHash: string, method: ethers.BigNumberish, proof: ethers.BytesLike, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 
-  setOracleConfirmUserTx(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+  cancelOrder(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 
-  setOracleConfirmSolverTx(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+  setOracleConfirmUserTx(orderId: string, isConfirmed: boolean, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 
-  executeUserTimeout(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+  setOracleConfirmSolverTx(orderId: string, isConfirmed: boolean, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+
+  completeDelayedSlashSolver(orderId: string, solverAddressOnBaseChain: string, solverSettlementFromAddress: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+
+  executeUserConfirmationTimeout(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 
   executeSolverTimeout(orderId: string, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+}
+
+export interface SolverRegisterContract {
+  broadcasterCollectedFees(broadcaster: string, token: string): Promise<bigint>;
+
+  collectBroadcasterFees(token: string, receiver: string, amount: bigint, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+
+  requestWithdrawSolverInsuranceAmount(amount: bigint, params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+
+  claimWithdrawSolverInsuranceAmount(params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
+
+  cancelWithdrawalRequest(params?: NetworkParams): Promise<ethers.ContractTransactionResponse>;
 }
 
 export interface OracleAggregatorContract {
@@ -166,10 +184,16 @@ export interface OracleAggregatorContract {
   isOracleVotedInRoundId(orderId: string, oracle: string, isUserTx: boolean, roundId: bigint): Promise<boolean>;
 }
 
+function loadAbi(name: string): ethers.InterfaceAbi {
+  const read = (file: string) => JSON.parse(fs.readFileSync(path.join(__dirname, `../abi/${file}.json`), 'utf8'));
+
+  return [...read(name), ...read('Errors')];
+}
+
 export function initOrderEngine(orderEngineAddress: string, provider: ethers.JsonRpcProvider | ethers.Signer): OrderEngineContract & ethers.Contract {
   return new ethers.Contract(
     orderEngineAddress,
-    JSON.parse(fs.readFileSync(path.join(__dirname, '../abi/OrderEngine.json'), 'utf8')),
+    loadAbi('OrderEngine'),
     provider
   ) as OrderEngineContract & ethers.Contract;
 }
@@ -177,23 +201,23 @@ export function initOrderEngine(orderEngineAddress: string, provider: ethers.Jso
 export function initOracleAggregator(oracleAggregatorAddress: string, provider: ethers.JsonRpcProvider | ethers.Signer): OracleAggregatorContract & ethers.Contract {
   return new ethers.Contract(
     oracleAggregatorAddress,
-    JSON.parse(fs.readFileSync(path.join(__dirname, '../abi/OracleAggregator.json'), 'utf8')),
+    loadAbi('OracleAggregator'),
     provider
   ) as OracleAggregatorContract & ethers.Contract;
 }
 
-export function initSolverRegister(solverRegisterAddress: string, provider: ethers.JsonRpcProvider | ethers.Signer): ethers.Contract {
+export function initSolverRegister(solverRegisterAddress: string, provider: ethers.JsonRpcProvider | ethers.Signer): SolverRegisterContract & ethers.Contract {
   return new ethers.Contract(
     solverRegisterAddress,
-    JSON.parse(fs.readFileSync(path.join(__dirname, '../abi/SolverRegister.json'), 'utf8')),
+    loadAbi('SolverRegister'),
     provider
-  ) as ethers.Contract;
+  ) as SolverRegisterContract & ethers.Contract;
 }
 
 export function initMetadata(metadataAddress: string, provider: ethers.JsonRpcProvider | ethers.Signer): ethers.Contract {
   return new ethers.Contract(
     metadataAddress,
-    JSON.parse(fs.readFileSync(path.join(__dirname, '../abi/Metadata.json'), 'utf8')),
+    loadAbi('Metadata'),
     provider
   ) as ethers.Contract;
 }

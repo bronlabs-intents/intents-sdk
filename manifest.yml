@@ -1,6 +1,6 @@
 info:
   name: intents-sdk
-  version: "1.0"
+  version: "1.1"
   category: intents
 
 include:
@@ -19,6 +19,7 @@ promote:
       node: >
         pnpm install &&
         pnpm run test &&
+        HTTPS_PROXY="$NPM_PUBLISH_PROXY" pnpm run check-deployed-abi &&
         pnpm run build &&
         pnpm version {{ info.build-version }} --no-git-tag-version &&
         HTTPS_PROXY="$NPM_PUBLISH_PROXY" HTTP_PROXY="$NPM_PUBLISH_PROXY"

@@ -1,0 +1,35 @@
+{
+  "code": {
+    "Metadata": {
+      "full": "0x68759f85abd3b9ae0186f749d27319b68844a378532f01825ca4150306757f15"
+    },
+    "OracleAggregator": {
+      "full": "0x0bcc7014977246218bf56b20718f50e6d614356c1f2ad562eb503e15ce9d81dd"
+    },
+    "OrderEngine": {
+      "full": "0x0243a1683403fafa386f99ed03d5f35d750b9c8f57c9785762aa8a08f1e213c6"
+    },
+    "SolverRegister": {
+      "full": "0xf221a6937b93d88e5e5f34f7df5d6704332faa5e234ea9dc84e46d1a68ef55e6"
+    },
+    "BroadcasterRegister": {
+      "withoutMetadata": "0x223a86e0fd7624afdb384c8cfaa43b5d920d105be64eb00f1c51454e41c03e1a"
+    },
+    "FeeCalculator": {
+      "withoutMetadata": "0xd6ee03e89f323f8844a1bdbd15bb9c0566dd4626801a09aa7af1b4341050d1c3"
+    },
+    "InsuranceManager": {
+      "withoutMetadata": "0xe0ba63d63d727dee8add73b5d2280afd9dd73a2c14515745cd89228b3c149cc6"
+    },
+    "NetworkManager": {
+      "withoutMetadata": "0xd23d703197fa5b929efb6ed2840b0d8da435e8c8245e81f1240e1cdb3b8d4b39"
+    }
+  },
+  "abi": {
+    "Metadata": "0x08916122cbdf2879ab9fb5ea813d91a2dc9ed34638a839363d0fe9acd25168b6",
+    "OracleAggregator": "0x59b36d4c2a60b85d4b507aa16966ee4b5a14c847d0ba1aff25b3448fc1c5d6bd",
+    "OrderEngine": "0x4596659f9f619cdabfd7894ecbd3d31618fdc9b0d1e3adc6eaad9f1a3ceb9ec3",
+    "SolverRegister": "0x1e6da2d5e533f3a88ce63cc751d6617a74bb1c785b8119bb208ed32dd8f524ad",
+    "Errors": "0x1bf65501f6d2b4d27586cbef6486633f4df1ad500bd5043debb58be735a4a486"
+  }
+}

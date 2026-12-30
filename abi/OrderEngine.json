@@ -1,6 +1,16 @@
 [
   {
     "inputs": [],
+    "name": "BC_ADDRESS_BOUND_TO_OTHER_BROADCASTER",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "BC_ADDRESS_BOUND_TO_OTHER_SOLVER",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "BC_INVALID_CALLER",
     "type": "error"
   },
@@ -125,12 +135,100 @@
     "inputs": [
       {
         "indexed": false,
+        "internalType": "string",
+        "name": "orderId",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "isUserTx",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "method",
+        "type": "uint8"
+      }
+    ],
+    "name": "SettlementProofStored",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "orderId",
+        "type": "string"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "oldSolver",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newSolver",
+        "type": "address"
+      }
+    ],
+    "name": "SolverSlashCompleted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "orderId",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "txHash",
+        "type": "string"
+      }
+    ],
+    "name": "SolverTxSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
         "internalType": "address",
         "name": "account",
         "type": "address"
       }
     ],
     "name": "Unpaused",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "orderId",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "txHash",
+        "type": "string"
+      }
+    ],
+    "name": "UserTxSet",
     "type": "event"
   },
   {
@@ -169,6 +267,11 @@
       {
         "internalType": "string",
         "name": "_solverAddressOnBaseChain",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_solverSettlementFromAddress",
         "type": "string"
       }
     ],
@@ -289,6 +392,24 @@
         "type": "string"
       }
     ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
+        "internalType": "bool",
+        "name": "_isConfirmed",
+        "type": "bool"
+      }
+    ],
+    "name": "daoResolveOrder",
+    "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
   },
@@ -520,6 +641,25 @@
         "type": "string"
       }
     ],
+    "name": "getOrdersUserSettlementTime",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
     "name": "getSettlementFromAddresses",
     "outputs": [
       {
@@ -547,6 +687,37 @@
     "inputs": [
       {
         "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
+    "name": "getSolverTxProof",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint8",
+            "name": "method",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes",
+            "name": "proof",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct IOrderEngine.SettlementProof",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
         "name": "_networkId",
         "type": "string"
       }
@@ -557,6 +728,37 @@
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
+    "name": "getUserTxProof",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint8",
+            "name": "method",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes",
+            "name": "proof",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct IOrderEngine.SettlementProof",
+        "name": "",
+        "type": "tuple"
       }
     ],
     "stateMutability": "view",
@@ -674,6 +876,25 @@
         "type": "string"
       }
     ],
+    "name": "orderPreDAOStatus",
+    "outputs": [
+      {
+        "internalType": "enum IOrderEngine.OrderStatus",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
     "name": "ordersFrontEndFee",
     "outputs": [
       {
@@ -719,13 +940,6 @@
   },
   {
     "inputs": [],
-    "name": "pause",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "paused",
     "outputs": [
       {
@@ -740,19 +954,6 @@
   {
     "inputs": [],
     "name": "renounceOwnership",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "_maxAuctionDuration",
-        "type": "uint256"
-      }
-    ],
-    "name": "setMaxAuctionDuration",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -791,153 +992,6 @@
     "name": "setOracleConfirmUserTx",
     "outputs": [],
     "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "string",
-        "name": "",
-        "type": "string"
-      }
-    ],
-    "name": "settlementFromAddresses",
-    "outputs": [
-      {
-        "internalType": "string",
-        "name": "userSettlementFromAddress",
-        "type": "string"
-      },
-      {
-        "internalType": "string",
-        "name": "solverSettlementFromAddress",
-        "type": "string"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "string",
-        "name": "_orderId",
-        "type": "string"
-      },
-      {
-        "internalType": "string",
-        "name": "_solverAddressOnBaseChain",
-        "type": "string"
-      },
-      {
-        "internalType": "string",
-        "name": "_solverSettlementFromAddress",
-        "type": "string"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_price_e18",
-        "type": "uint256"
-      }
-    ],
-    "name": "solverReact",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "solverRegister",
-    "outputs": [
-      {
-        "internalType": "contract ISolverRegister",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "newOwner",
-        "type": "address"
-      }
-    ],
-    "name": "transferOwnership",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "unpause",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "string",
-        "name": "_orderId",
-        "type": "string"
-      }
-    ],
-    "name": "getSolverTxProof",
-    "outputs": [
-      {
-        "components": [
-          {
-            "internalType": "uint8",
-            "name": "method",
-            "type": "uint8"
-          },
-          {
-            "internalType": "bytes",
-            "name": "proof",
-            "type": "bytes"
-          }
-        ],
-        "internalType": "struct IOrderEngine.SettlementProof",
-        "name": "",
-        "type": "tuple"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "string",
-        "name": "_orderId",
-        "type": "string"
-      }
-    ],
-    "name": "getUserTxProof",
-    "outputs": [
-      {
-        "components": [
-          {
-            "internalType": "uint8",
-            "name": "method",
-            "type": "uint8"
-          },
-          {
-            "internalType": "bytes",
-            "name": "proof",
-            "type": "bytes"
-          }
-        ],
-        "internalType": "struct IOrderEngine.SettlementProof",
-        "name": "",
-        "type": "tuple"
-      }
-    ],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -992,6 +1046,181 @@
       }
     ],
     "name": "setUserTxOnBaseNetwork",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "name": "settlementBindings",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "broadcaster",
+        "type": "address"
+      },
+      {
+        "internalType": "uint32",
+        "name": "activeOrders",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint64",
+        "name": "latestDeadline",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "name": "settlementFromAddresses",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "userSettlementFromAddress",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "solverSettlementFromAddress",
+        "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "name": "solverNetworkAddresses",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "fromAddress",
+        "type": "string"
+      },
+      {
+        "internalType": "uint32",
+        "name": "activeOrders",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint64",
+        "name": "latestDeadline",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_solverAddressOnBaseChain",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_solverSettlementFromAddress",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_price_e18",
+        "type": "uint256"
+      }
+    ],
+    "name": "solverReact",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "solverRegister",
+    "outputs": [
+      {
+        "internalType": "contract ISolverRegister",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "name": "solverSettlementBindings",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "solver",
+        "type": "address"
+      },
+      {
+        "internalType": "uint32",
+        "name": "activeOrders",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint64",
+        "name": "latestDeadline",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
+    "name": "transferOwnership",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

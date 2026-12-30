@@ -44,7 +44,7 @@ Base class for implementing custom order processing logic.
 import { OrderProcessor } from '@bronlabs/intents-sdk';
 
 class CustomOrderProcessor extends OrderProcessor {
-  async process(orderId: string, status: string): Promise<void> {
+  async process(orderId: string, status: number): Promise<void> {
     // Implement your processing logic
     console.log(`Processing order ${orderId} with status ${status}`);
   }
@@ -114,6 +114,21 @@ interface NetworkConfig {
 - TRON: the node must run with `vm.saveInternalTx = true`, or TRX paid through a contract is not credited.
 
 `ping()` checks the EVM and TON requirements, so an oracle does not subscribe to a network whose RPC lacks them. The TRON setting cannot be detected from outside. A trace or a message chain the RPC cannot serve yet is retried, never read as unpaid.
+
+## Contract ABI
+
+`Metadata.json`, `OracleAggregator.json`, `OrderEngine.json`, `SolverRegister.json` and `Errors.json` in `abi/` are generated from the smart contracts. Do not edit them by hand:
+
+```bash
+pnpm run generate-abi <path to the smart contracts repository>
+pnpm run check-deployed-abi
+```
+
+The contracts repository must compile: install its dependencies and fill in its `.env` first.
+
+`Errors.json` holds the errors of all protocol contracts and the standard ERC-20 errors, so a revert raised in a nested call is decoded too. Custom errors of a particular token are not included.
+
+`check-deployed-abi` fails if a generated file was changed by hand, or if the contracts deployed on Optimism differ from the code the ABI was generated from. It runs before every release. Set `OPTIMISM_RPC_URL` to use your own RPC, and `HTTPS_PROXY` to go through a proxy.
 
 ## Error Handling
 

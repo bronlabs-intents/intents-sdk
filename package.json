@@ -35,7 +35,9 @@
   "scripts": {
     "build": "pnpm run clean && tsc",
     "clean": "rimraf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate-abi": "node scripts/generate-abi.mjs",
+    "check-deployed-abi": "node scripts/check-deployed-abi.mjs"
   },
   "dependencies": {
     "@bronlabs/bron-sdk": "1.0.54",

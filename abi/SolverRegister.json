@@ -38,67 +38,17 @@
   },
   {
     "inputs": [],
-    "name": "SR_INVALID_INSURANCE_TOKEN",
+    "name": "SR_IC",
     "type": "error"
   },
   {
     "inputs": [],
-    "name": "SR_INVALID_PARAMS",
+    "name": "SR_IP",
     "type": "error"
   },
   {
     "inputs": [],
-    "name": "SR_INVALID_PRICE",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_NOT_ENOUGH_OPERATION_AMOUNT",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_NO_FEE",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_ONLY_ORDER_ENGINE",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_ONLY_SOLVER_OR_OWNER",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_ORACLE_CALL_FAILED",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_SOLVER_ALREADY_REGISTERED",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_SOLVER_DEACTIVATION_NOT_ALLOWED",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_SOLVER_HAS_OPERATION",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_SOLVER_NOT_ACTIVE",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "SR_SOLVER_NOT_PENDING",
+    "name": "SR_SS",
     "type": "error"
   },
   {
@@ -118,42 +68,29 @@
       {
         "indexed": true,
         "internalType": "address",
-        "name": "tokenAddress",
+        "name": "broadcaster",
         "type": "address"
       },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "FeeAdded",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
       {
         "indexed": true,
         "internalType": "address",
-        "name": "tokenAddress",
+        "name": "token",
         "type": "address"
       },
       {
-        "indexed": true,
+        "indexed": false,
         "internalType": "uint256",
         "name": "amount",
         "type": "uint256"
       },
       {
-        "indexed": true,
+        "indexed": false,
         "internalType": "address",
         "name": "receiver",
         "type": "address"
       }
     ],
-    "name": "FeeWithdrawn",
+    "name": "BroadcasterFeesClaimed",
     "type": "event"
   },
   {
@@ -175,66 +112,66 @@
       {
         "indexed": true,
         "internalType": "address",
-        "name": "tokenAddress",
+        "name": "solver",
         "type": "address"
       },
       {
         "indexed": true,
-        "internalType": "bool",
-        "name": "isAvailable",
-        "type": "bool"
-      },
-      {
-        "indexed": false,
         "internalType": "uint256",
-        "name": "haircut",
+        "name": "amount",
         "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "liquidationPremium",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "fee",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "address",
-        "name": "oracle",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bytes",
-        "name": "oracleCallData",
-        "type": "bytes"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint8",
-        "name": "priceDecimals",
-        "type": "uint8"
       }
     ],
-    "name": "InsuranceTokenParamsSet",
+    "name": "IntentsFeeCharged",
     "type": "event"
   },
   {
     "anonymous": false,
     "inputs": [
       {
+        "indexed": false,
+        "internalType": "string",
+        "name": "orderId",
+        "type": "string"
+      },
+      {
         "indexed": true,
         "internalType": "address",
-        "name": "orderEngine",
+        "name": "solver",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "feeToken",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "intentsFeeAmount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "frontEndFeeAmount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "oraclesFeeAmount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "feeReceiver",
         "type": "address"
       }
     ],
-    "name": "OrderEngineUpdated",
+    "name": "OrderFeesCharged",
     "type": "event"
   },
   {
@@ -262,24 +199,17 @@
       {
         "indexed": true,
         "internalType": "address",
-        "name": "solver",
+        "name": "token",
         "type": "address"
-      }
-    ],
-    "name": "SolverDeactivationCompleted",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
+      },
       {
-        "indexed": true,
-        "internalType": "address",
-        "name": "solver",
-        "type": "address"
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
       }
     ],
-    "name": "SolverDeactivationInitiated",
+    "name": "ProtocolFeesCollected",
     "type": "event"
   },
   {
@@ -298,7 +228,7 @@
         "type": "uint256"
       }
     ],
-    "name": "SolverInsuranceAmountAdded",
+    "name": "SolverInsuranceAmountChanged",
     "type": "event"
   },
   {
@@ -317,7 +247,7 @@
         "type": "uint256"
       }
     ],
-    "name": "SolverOperationAmountAdded",
+    "name": "SolverOperationAmountChanged",
     "type": "event"
   },
   {
@@ -331,69 +261,12 @@
       },
       {
         "indexed": true,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
+        "internalType": "enum ISolverRegister.SolverStatus",
+        "name": "status",
+        "type": "uint8"
       }
     ],
-    "name": "SolverOperationAmountDecreased",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "solver",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "insuranceTokenAddress",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "insuranceAmount",
-        "type": "uint256"
-      }
-    ],
-    "name": "SolverRegistered",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "solver",
-        "type": "address"
-      }
-    ],
-    "name": "SolverRemoved",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "solver",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "bool",
-        "name": "isAccepted",
-        "type": "bool"
-      }
-    ],
-    "name": "SolverResponse",
+    "name": "SolverStatusChanged",
     "type": "event"
   },
   {
@@ -413,12 +286,56 @@
       },
       {
         "indexed": true,
-        "internalType": "address",
-        "name": "receiver",
-        "type": "address"
+        "internalType": "uint256",
+        "name": "settlementTime",
+        "type": "uint256"
       }
     ],
-    "name": "SolverSlashed",
+    "name": "SolverTemporaryLocksChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "solver",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "WithdrawalClaimed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "solver",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "claimableAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "WithdrawalRequested",
     "type": "event"
   },
   {
@@ -437,13 +354,18 @@
   {
     "inputs": [
       {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
         "internalType": "address",
         "name": "_solver",
         "type": "address"
       },
       {
         "internalType": "uint256",
-        "name": "_amount",
+        "name": "_settlementTimeStamp",
         "type": "uint256"
       }
     ],
@@ -455,31 +377,10 @@
   {
     "inputs": [
       {
-        "internalType": "address",
-        "name": "_solver",
-        "type": "address"
-      }
-    ],
-    "name": "deactivateSolverComplete",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_solver",
-        "type": "address"
-      }
-    ],
-    "name": "deactivateSolverInit",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
       {
         "internalType": "address",
         "name": "_solver",
@@ -491,14 +392,329 @@
         "type": "uint256"
       },
       {
-        "internalType": "bool",
-        "name": "_withFee",
-        "type": "bool"
+        "internalType": "uint256",
+        "name": "_settlementTimeStamp",
+        "type": "uint256"
+      }
+    ],
+    "name": "addSolverTemporaryLocks",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "broadcasterCollectedFees",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "cancelSolverRegistration",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "cancelWithdrawalRequest",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_updatedOrderAmount",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "_newSolver",
+        "type": "address"
+      }
+    ],
+    "name": "changeSolverAfterLiquidation",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "claimWithdrawSolverInsuranceAmount",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_tokenAddress",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_receiver",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "collectBroadcasterFees",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_tokenAddress",
+        "type": "address"
+      }
+    ],
+    "name": "collectFees",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_oldSolver",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_newSolver",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
+    "name": "completeDelayedSlashSolver",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_feeReceiver",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_frontEndFee",
+        "type": "uint256"
+      },
+      {
+        "internalType": "string",
+        "name": "_baseTokenAddress",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_baseNetworkId",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_quoteTokenAddress",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "_quoteNetworkId",
+        "type": "string"
       }
     ],
     "name": "decreaseSolverOperationAmount",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      },
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_settlementTimeStamp",
+        "type": "uint256"
+      }
+    ],
+    "name": "decreaseSolverTemporaryLocks",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "name": "delayedSlashAmount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
+    "name": "delayedSlashSolver",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "liquidationPremium",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "feeCalculator",
+    "outputs": [
+      {
+        "internalType": "contract IFeeCalculator",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "feeReceiver",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
+      }
+    ],
+    "name": "getAvailableAmountToWithdraw",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_insuranceTokenAddress",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "_orderId",
+        "type": "string"
+      }
+    ],
+    "name": "getLockToOrderAmount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -528,20 +744,26 @@
         "type": "address"
       }
     ],
-    "name": "getSolverStatus",
+    "name": "getSolverOperationAmount",
     "outputs": [
       {
-        "internalType": "bool",
+        "internalType": "uint256",
         "name": "",
-        "type": "bool"
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "getTotalSolversCount",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
+      }
+    ],
+    "name": "getSolverTemporaryLocks",
     "outputs": [
       {
         "internalType": "uint256",
@@ -568,6 +790,19 @@
     "name": "initialize",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "insuranceManager",
+    "outputs": [
+      {
+        "internalType": "contract IInsuranceManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -635,10 +870,47 @@
         "internalType": "address",
         "name": "_solver",
         "type": "address"
+      }
+    ],
+    "name": "kickSolver",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "name": "lockToOrderAmount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_solver",
+        "type": "address"
       },
       {
         "internalType": "uint256",
-        "name": "_amount",
+        "name": "_amountInInsuranceToken",
         "type": "uint256"
       },
       {
@@ -655,6 +927,19 @@
     "name": "manualSlashSolver",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "oracleAggregator",
+    "outputs": [
+      {
+        "internalType": "contract IOracleAggregator",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -678,6 +963,25 @@
         "internalType": "address",
         "name": "",
         "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "pendingInsuranceWithdrawals",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -720,19 +1024,6 @@
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_solver",
-        "type": "address"
-      }
-    ],
-    "name": "removeSolver",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "renounceOwnership",
     "outputs": [],
@@ -742,85 +1033,46 @@
   {
     "inputs": [
       {
-        "internalType": "address",
-        "name": "_tokenAddress",
-        "type": "address"
-      },
-      {
-        "internalType": "bool",
-        "name": "_isAvailable",
-        "type": "bool"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_haircut",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_liquidationPremium",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_fee",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "_oracle",
-        "type": "address"
-      },
-      {
-        "internalType": "bytes",
-        "name": "_oracleCallData",
-        "type": "bytes"
-      },
-      {
-        "internalType": "uint8",
-        "name": "_priceDecimals",
-        "type": "uint8"
-      }
-    ],
-    "name": "setInsuranceTokenParams",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_orderEngine",
-        "type": "address"
-      }
-    ],
-    "name": "setOrderEngine",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_solver",
-        "type": "address"
-      },
-      {
         "internalType": "uint256",
         "name": "_amount",
         "type": "uint256"
-      },
+      }
+    ],
+    "name": "requestWithdrawSolverInsuranceAmount",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "_withdrawalDelay",
+        "type": "uint256"
+      }
+    ],
+    "name": "setWithdrawalDelay",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
       {
         "internalType": "address",
-        "name": "_receiver",
+        "name": "",
         "type": "address"
       }
     ],
-    "name": "slashSolver",
-    "outputs": [],
-    "stateMutability": "nonpayable",
+    "name": "solverLocks",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "edgeLockTimestamp",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -892,18 +1144,55 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "_tokenAddress",
+        "name": "_solver",
         "type": "address"
       },
       {
+        "internalType": "bool",
+        "name": "_isSuspend",
+        "type": "bool"
+      }
+    ],
+    "name": "updateSuspendSolverStatus",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "withdrawalDelay",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "address",
-        "name": "_receiver",
+        "name": "",
         "type": "address"
       }
     ],
-    "name": "withdrawFee",
-    "outputs": [],
-    "stateMutability": "nonpayable",
+    "name": "withdrawalRequests",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "requestedAt",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   }
 ]
